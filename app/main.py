@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.cache import ping_redis
+from app.rabbitmq_routes import router as rabbitmq_router
 from app.routes import router as todo_router
 
 logging.basicConfig(level=logging.INFO)
@@ -21,6 +22,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="FastAPI MongoDB Pet Project", lifespan=lifespan)
 
 app.include_router(todo_router, prefix="/todos", tags=["To-Do List"])
+app.include_router(rabbitmq_router, prefix="/rabbitmq", tags=["RabbitMQ"])
 
 
 @app.get("/")

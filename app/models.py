@@ -10,3 +10,13 @@ class TodoCreate(BaseModel):
 
 class TodoResponse(TodoCreate):
     id: str
+
+
+class RabbitMQTaskCreate(BaseModel):
+    task: str
+
+
+class RabbitMQTaskResponse(BaseModel):
+    status: str
+    task: str
+    queue: str
