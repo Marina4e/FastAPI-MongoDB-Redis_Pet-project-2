@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FastAPI Mongo Redis RabbitMQ Celery</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1>FastAPI Project Dashboard</h1>
+          <p>To-Do, RabbitMQ, Celery image processing</p>
+        </div>
+        <button id="refreshTodos" type="button">Refresh To-Do</button>
+      </header>
+
+      <section class="grid">
+        <article class="panel">
+          <h2>MongoDB To-Do</h2>
+          <form id="todoForm" class="form">
+            <label>
+              Title
+              <input id="todoTitle" required placeholder="Learn Celery" />
+            </label>
+            <label>
+              Description
+              <textarea id="todoDescription" rows="3" placeholder="Short note"></textarea>
+            </label>
+            <label class="check">
+              <input id="todoCompleted" type="checkbox" />
+              Completed
+            </label>
+            <button type="submit">Create To-Do</button>
+          </form>
+          <div id="todoList" class="list"></div>
+        </article>
+
+        <article class="panel">
+          <h2>RabbitMQ Text Task</h2>
+          <form id="rabbitForm" class="form">
+            <label>
+              Task text
+              <input id="rabbitTask" required value="Hello, RabbitMQ!" />
+            </label>
+            <button type="submit">Send To RabbitMQ</button>
+          </form>
+          <pre id="rabbitResult" class="result">No task sent yet.</pre>
+        </article>
+
+        <article class="panel wide">
+          <h2>Celery Image Processing</h2>
+          <div class="sample-row">
+            <label>
+              Sample image
+              <select id="sampleImageSelect"></select>
+            </label>
+            <button id="useSampleForSmall" type="button">Use For Small</button>
+            <button id="useSampleForLarge" type="button">Use For Large</button>
+          </div>
+
+          <div class="image-grid">
+            <form id="smallImageForm" class="form">
+              <h3>Small image</h3>
+              <label>
+                Image path
+                <input id="smallImagePath" value="media/samples/small_landscape.jpg" />
+              </label>
+              <label>
+                Size KB
+                <input id="smallImageSize" type="number" value="100" min="1" />
+              </label>
+              <button type="submit">Send Small Image</button>
+            </form>
+
+            <form id="largeImageForm" class="form">
+              <h3>Large image</h3>
+              <label>
+                Image path
+                <input id="largeImagePath" value="media/samples/large_banner.jpg" />
+              </label>
+              <label>
+                Size KB
+                <input id="largeImageSize" type="number" value="2048" min="1" />
+              </label>
+              <label>
+                Watermark text
+                <input id="largeWatermarkText" value="MiBrend 2026" />
+              </label>
+              <button type="submit">Send Large Image</button>
+            </form>
+          </div>
+
+          <div class="preview-grid">
+            <figure>
+              <figcaption>Selected image</figcaption>
+              <img id="selectedImagePreview" alt="Selected input image preview" />
+            </figure>
+            <figure>
+              <figcaption>Processed result</figcaption>
+              <img id="processedImagePreview" alt="Processed image preview" />
+            </figure>
+          </div>
+
+          <div class="status-row">
+            <label>
+              Task ID
+              <input id="imageTaskId" placeholder="Task id appears here" />
+            </label>
+            <button id="checkImageTask" type="button">Check Status</button>
+          </div>
+          <pre id="imageResult" class="result">No image task sent yet.</pre>
+        </article>
+      </section>
+    </main>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

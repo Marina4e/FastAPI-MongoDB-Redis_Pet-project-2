@@ -32,6 +32,9 @@
 - `PUT /todos/{task_id}` — оновлення завдання;
 - `DELETE /todos/{task_id}` — видалення завдання;
 - `POST /rabbitmq/send-task/` — відправка текстової задачі в чергу RabbitMQ.
+- `POST /images/process/` — відправка одного зображення в Celery-чергу `small_images` або `large_images`;
+- `POST /images/process/bulk/` — масова публікація задач для демонстрації високого навантаження;
+- `GET /images/tasks/{task_id}` — перевірка стану Celery-задачі.
 
 ### Робота з MongoDB
 
@@ -74,7 +77,7 @@ RabbitMQ у цьому проєкті показує приклад асинхр
 
 ### Основні технології
 
-- Python 3.14
+- Python 3.12.10
 - FastAPI
 - Uvicorn
 - MongoDB Atlas
@@ -82,6 +85,9 @@ RabbitMQ у цьому проєкті показує приклад асинхр
 - Redis
 - RabbitMQ
 - Pika
+- Celery
+- Pillow
+- Flower
 - Docker Compose
 - Pytest
 
@@ -101,6 +107,11 @@ producer/
 consumer/
   processor.py
   worker.py
+parallel_image_processor/
+  celery_app.py
+  settings.py
+  tasks.py
+  utils.py
 tests/
   test_main.py
 docs/images/
@@ -144,18 +155,98 @@ CACHE_TTL_SECONDS=600
 RABBITMQ_URL=amqp://guest:guest@localhost:5672/
 RABBITMQ_QUEUE=task_queue
 RABBITMQ_RESULTS_COLLECTION=task_results
+CELERY_BROKER_URL=pyamqp://guest:guest@localhost//
+CELERY_RESULT_BACKEND=rpc://
+SMALL_IMAGE_QUEUE=small_images
+LARGE_IMAGE_QUEUE=large_images
+SMALL_IMAGE_MAX_KB=1024
+IMAGE_PROCESSOR_MEDIA_ROOT=media
+IMAGE_WATERMARK_TEXT=MiBrend 2026
 ```
 
-#### 5. Запуск Redis і RabbitMQ
+#### 5. Запуск усього проєкту через Docker Compose
+
+Тепер Docker Compose запускає одразу весь робочий набір сервісів:
+
+- `api` — FastAPI на `http://127.0.0.1:8000`;
+- `celery` — Celery-воркер для черг `small_images` і `large_images`;
+- `flower` — моніторинг Celery на `http://127.0.0.1:5555`;
+- `redis` — Redis cache на порту `6379`;
+- `rabbitmq` — RabbitMQ broker і Management UI на `http://127.0.0.1:15672`;
+- `rabbitmq-consumer` — окремий consumer для прикладу з `POST /rabbitmq/send-task/`.
+
+Найкоротший запуск у Windows PowerShell:
 
 ```powershell
-docker compose up -d
+.\up.ps1
+```
+
+Те саме напряму через Docker:
+
+```powershell
+docker compose up --build -d
+```
+
+Перевірити, що контейнери запущені:
+
+```powershell
+docker compose ps
+```
+
+Зупинити весь проєкт:
+
+```powershell
+.\down.ps1
+```
+
+Або напряму:
+
+```powershell
+docker compose down
+```
+
+Основні адреси після запуску:
+
+```text
+FastAPI Swagger: http://127.0.0.1:8000/docs
+Dashboard:       http://127.0.0.1:8000/dashboard
+Flower:          http://127.0.0.1:5555
+RabbitMQ UI:     http://127.0.0.1:15672
+RabbitMQ login:  guest / guest
+```
+
+Через `Dashboard` можна перевірити основні кнопки без ручного JSON:
+
+- `Create To-Do` створює запис у MongoDB через `POST /todos/`;
+- `Send To RabbitMQ` відправляє текстову задачу через `POST /rabbitmq/send-task/`;
+- `Send Small Image` відправляє картинку в Celery-чергу `small_images`;
+- `Send Large Image` відправляє картинку в Celery-чергу `large_images` і додає watermark;
+- `Check Status` перевіряє Celery task id і показує результат, якщо задача завершилась.
+
+У блоці `Sample image` можна вибрати файл із `media/samples`, натиснути `Use For Small` або `Use For Large`, і dashboard сам підставить шлях до картинки. Для `Large image` можна окремо змінити поле `Watermark text`, наприклад `MiBrend 2026`.
+
+Подивитися логи всіх сервісів:
+
+```powershell
+docker compose logs -f
+```
+
+Логи тільки FastAPI або Celery:
+
+```powershell
+docker compose logs -f api
+docker compose logs -f celery
+```
+
+#### 6. Перевірка Redis і RabbitMQ
+
+```powershell
+docker exec -it redis-cache redis-cli
 ```
 
 Перевірка Redis:
 
-```powershell
-docker exec -it redis-cache redis-cli
+```text
 PING
 ```
 
@@ -171,7 +262,7 @@ http://localhost:15672
 guest / guest
 ```
 
-#### 6. Запуск FastAPI
+#### 7. Локальний запуск без Docker, якщо потрібен
 
 ```powershell
 uvicorn app.main:app --reload
@@ -344,6 +435,119 @@ RabbitMQ не дублює одне повідомлення в обидва в�
 
 12. Для перевірки результатів відкрийте MongoDB Atlas і подивіться колекцію `task_results`.
 
+### Модуль Celery: паралельна обробка зображень
+
+Цей блок дописує навчальний приклад з лекції про паралельну систему з високим навантаженням. Старий приклад з `pika` лишається для базового RabbitMQ, а новий модуль показує саме Celery: задачі, маршрутизацію по чергах, воркери, Flower і API для публікації задач.
+
+Що додано:
+
+- [parallel_image_processor/settings.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/settings.py) — конфігурація RabbitMQ/Celery, назви черг і поріг між малими та великими зображеннями.
+- [parallel_image_processor/celery_app.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/celery_app.py) — створення Celery-додатка та `task_routes`, які відправляють різні задачі у різні черги.
+- [parallel_image_processor/tasks.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/tasks.py) — задачі `process_small_image` і `process_large_image`.
+- [parallel_image_processor/utils.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/utils.py) — реальна обробка зображень через Pillow: зменшення розміру та водяний знак.
+- [app/image_routes.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/app/image_routes.py) — FastAPI endpoints для публікації одиночних і масових задач.
+
+Логіка розподілу така:
+
+- якщо `image_size_kb <= SMALL_IMAGE_MAX_KB`, задача йде в чергу `small_images`;
+- якщо зображення більше, задача йде в чергу `large_images`;
+- окремі воркери слухають окремі черги, тому великі задачі не блокують маленькі.
+
+Якщо весь проєкт уже запущений через Docker Compose, окремо запускати RabbitMQ, FastAPI, Celery і Flower більше не потрібно:
+
+```powershell
+.\up.ps1
+```
+
+Або:
+
+```powershell
+docker compose up --build -d
+```
+
+Celery-воркер у Docker слухає одразу дві черги:
+
+```text
+small_images,large_images
+```
+
+Flower буде доступний тут:
+
+```text
+http://localhost:5555
+```
+
+Логи Celery:
+
+```powershell
+docker compose logs -f celery
+```
+
+Текст watermark за замовчуванням налаштовується через змінну:
+
+```text
+IMAGE_WATERMARK_TEXT=MiBrend 2026
+```
+
+Але в dashboard його можна змінити прямо перед запуском великої картинки в полі `Watermark text`. Це значення піде тільки в конкретну Celery-задачу.
+
+Що означає `Large image` у цьому проєкті:
+
+- frontend відправляє `image_path`, `image_size_kb` і, для великої картинки, `watermark_text`;
+- FastAPI дивиться на `image_size_kb`;
+- якщо `image_size_kb <= SMALL_IMAGE_MAX_KB`, задача йде в `small_images`;
+- якщо `image_size_kb > SMALL_IMAGE_MAX_KB`, задача йде в `large_images`;
+- `large_images` запускає `process_large_image`, а там викликається `add_watermark`.
+
+Тобто зараз "велика картинка" визначається числом, яке ти отправляешь у полі `Size KB`, а не автоматично вимірюється з файлу. Сам watermark змінюється або через `.env` (`IMAGE_WATERMARK_TEXT`), або прямо в dashboard у полі `Watermark text`.
+
+Приклад відправки одного зображення:
+
+```powershell
+irm -Method POST `
+  -Uri "http://127.0.0.1:8000/images/process/" `
+  -ContentType "application/json" `
+  -Body '{"image_path":"/app/media/samples/small_landscape.jpg","image_size_kb":512}'
+```
+
+Приклад перевірки великого зображення з watermark `MiBrend 2026`:
+
+```powershell
+irm -Method POST `
+  -Uri "http://127.0.0.1:8000/images/process/" `
+  -ContentType "application/json" `
+  -Body '{"image_path":"/app/media/samples/large_banner.jpg","image_size_kb":2048}'
+```
+
+Приклад високого навантаження через API:
+
+```powershell
+irm -Method POST `
+  -Uri "http://127.0.0.1:8000/images/process/bulk/" `
+  -ContentType "application/json" `
+  -Body '{"small_count":100,"large_count":100}'
+```
+
+Перевірка стану задачі:
+
+```powershell
+irm "http://127.0.0.1:8000/images/tasks/<task_id>"
+```
+
+Після завершення великої задачі результат з'явиться у локальній папці:
+
+```text
+media/processed/large_banner_watermarked.jpg
+```
+
+Навіщо це потрібно:
+
+- асинхронність: FastAPI швидко приймає запит і не чекає завершення обробки зображення;
+- кілька черг: малі та великі зображення не заважають одне одному;
+- масштабування: можна запустити більше воркерів для тієї черги, яка перевантажена;
+- моніторинг: Flower показує активні задачі, стани, час виконання і воркерів;
+- керованість: `worker_prefetch_multiplier=1` допомагає рівномірніше розподіляти довгі задачі між воркерами.
+
 ### Що було зроблено в межах навчання
 
 У межах цього проєкту я:
@@ -353,6 +557,9 @@ RabbitMQ не дублює одне повідомлення в обидва в�
 - налаштувала `.env` для конфігурації підключень;
 - інтегрувала `Redis` для кешування одного завдання за `id`;
 - інтегрувала `RabbitMQ` для асинхронної відправки задач;
+- додала `Celery` поверх RabbitMQ для паралельної обробки зображень у кількох чергах;
+- додала `Pillow` для реального resize/watermark прикладу;
+- додала `Flower` для моніторингу Celery-воркерів;
 - додала окремого консьюмера, який обробляє повідомлення та записує результат у MongoDB;
 - реалізувала інвалідацію кешу після зміни даних;
 - навчилася запускати Redis і RabbitMQ через Docker;

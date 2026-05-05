@@ -1,14 +1,14 @@
 import logging
 
-from fastapi import APIRouter, HTTPException
 from bson import ObjectId
-from pymongo.errors import PyMongoError
+from fastapi import APIRouter, HTTPException
 from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
 from redis.exceptions import RedisError
 
 from app.cache import delete_cached_todo, get_cached_todo, set_cached_todo
-from app.models import TodoCreate, TodoResponse
 from app.database import todo_collection
+from app.models import TodoCreate, TodoResponse
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -31,7 +31,9 @@ async def create_task(todo: TodoCreate):
         created_task = await todo_collection.find_one({"_id": result.inserted_id})
         return serialize_todo(created_task)
     except PyMongoError as exc:
-        raise HTTPException(status_code=503, detail=f"Database is unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Database is unavailable: {exc}"
+        ) from exc
 
 
 @router.get("/", response_model=list[TodoResponse])
@@ -40,7 +42,9 @@ async def get_tasks():
         tasks = await todo_collection.find().to_list(100)
         return [serialize_todo(task) for task in tasks]
     except PyMongoError as exc:
-        raise HTTPException(status_code=503, detail=f"Database is unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Database is unavailable: {exc}"
+        ) from exc
 
 
 @router.get("/{task_id}", response_model=TodoResponse)
@@ -63,7 +67,9 @@ async def get_task(task_id: str):
     try:
         task = await todo_collection.find_one({"_id": ObjectId(task_id)})
     except PyMongoError as exc:
-        raise HTTPException(status_code=503, detail=f"Database is unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Database is unavailable: {exc}"
+        ) from exc
 
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
@@ -92,7 +98,9 @@ async def update_task(task_id: str, todo: TodoCreate):
             return_document=ReturnDocument.AFTER,
         )
     except PyMongoError as exc:
-        raise HTTPException(status_code=503, detail=f"Database is unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Database is unavailable: {exc}"
+        ) from exc
 
     if updated_task:
         try:
@@ -114,7 +122,9 @@ async def delete_task(task_id: str):
     try:
         result = await todo_collection.delete_one({"_id": ObjectId(task_id)})
     except PyMongoError as exc:
-        raise HTTPException(status_code=503, detail=f"Database is unavailable: {exc}") from exc
+        raise HTTPException(
+            status_code=503, detail=f"Database is unavailable: {exc}"
+        ) from exc
 
     if result.deleted_count:
         try:

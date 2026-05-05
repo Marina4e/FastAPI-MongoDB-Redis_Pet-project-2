@@ -4,6 +4,7 @@ from urllib.parse import urlparse
 
 from dotenv import load_dotenv
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import ConfigurationError, InvalidURI
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -25,9 +26,18 @@ def get_database_name(mongo_url: str, explicit_database_name: str | None) -> str
         "DATABASE_NAME is not set in the .env file and was not found in the MongoDB URI"
     )
 
+
 if not MONGO_URL:
     raise RuntimeError("MONGO_URL or MONGODB_URL is not set in the .env file")
 
-client = AsyncIOMotorClient(MONGO_URL, serverSelectionTimeoutMS=5000)
+try:
+    client = AsyncIOMotorClient(MONGO_URL, serverSelectionTimeoutMS=5000)
+except (ConfigurationError, InvalidURI) as exc:
+    raise RuntimeError(
+        "MongoDB URI from .env is invalid. Check MONGO_URL: it must contain exactly "
+        "one hostname after '@'. If your password has special characters like @, /, "
+        ":, ?, #, [, ], encode them in the URI."
+    ) from exc
+
 database = client[get_database_name(MONGO_URL, DATABASE_NAME)]
 todo_collection = database.get_collection("todos")
