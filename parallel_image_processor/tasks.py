@@ -30,7 +30,7 @@ def process_small_image(self, image_path: str) -> dict[str, str]:
 
 
 @celery_app.task(bind=True)
-def process_large_image(self, image_path: str, watermark_text: str | None = None) -> dict[str, str]:
+def process_large_image(self, image_path: str) -> dict[str, str]:
     """Watermark a large image in a dedicated queue."""
     self.update_state(state="STARTED", meta={"image_path": image_path})
     watermark = watermark_text or IMAGE_WATERMARK_TEXT
