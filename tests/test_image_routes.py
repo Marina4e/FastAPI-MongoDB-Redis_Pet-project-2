@@ -48,7 +48,7 @@ def test_image_process_endpoint_publishes_to_small_queue(monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == {
-        "status": "Task published",
+        "status": "Завдання опубліковано",
         "task_id": "fake-task-id",
         "image_path": "path/to/small_image.jpg",
         "image_type": "small",

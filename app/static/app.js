@@ -18,14 +18,14 @@ async function requestJson(url, options = {}) {
 
 async function loadTodos() {
   const list = document.getElementById("todoList");
-  list.textContent = "Loading...";
+  list.textContent = "Завантаження...";
 
   try {
     const todos = await requestJson("/todos/");
     list.innerHTML = "";
 
     if (todos.length === 0) {
-      list.textContent = "No To-Do items yet.";
+      list.textContent = "Список завдань поки порожній.";
       return;
     }
 
@@ -34,8 +34,8 @@ async function loadTodos() {
       item.className = "todo";
       item.innerHTML = `
         <strong>${todo.title}</strong>
-        <span>${todo.description || "No description"}</span>
-        <span>${todo.is_completed ? "Completed" : "Open"} | ${todo.id}</span>
+        <span>${todo.description || "Опис відсутній"}</span>
+        <span>${todo.is_completed ? "Виконано" : "Відкрите"} | ${todo.id}</span>
       `;
       list.appendChild(item);
     }
@@ -189,7 +189,7 @@ document.getElementById("checkImageTask").addEventListener("click", async () => 
   const taskId = document.getElementById("imageTaskId").value.trim();
 
   if (!taskId) {
-    showJson("imageResult", { detail: "Task ID is empty." });
+    showJson("imageResult", { detail: "Поле ID завдання порожнє." });
     return;
   }
 

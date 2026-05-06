@@ -23,20 +23,20 @@ def get_database_name(mongo_url: str, explicit_database_name: str | None) -> str
         return database_name
 
     raise RuntimeError(
-        "DATABASE_NAME is not set in the .env file and was not found in the MongoDB URI"
+        "DATABASE_NAME не задано у файлі .env і не знайдено в URI MongoDB"
     )
 
 
 if not MONGO_URL:
-    raise RuntimeError("MONGO_URL or MONGODB_URL is not set in the .env file")
+    raise RuntimeError("У файлі .env не задано MONGO_URL або MONGODB_URL")
 
 try:
     client = AsyncIOMotorClient(MONGO_URL, serverSelectionTimeoutMS=5000)
 except (ConfigurationError, InvalidURI) as exc:
     raise RuntimeError(
-        "MongoDB URI from .env is invalid. Check MONGO_URL: it must contain exactly "
-        "one hostname after '@'. If your password has special characters like @, /, "
-        ":, ?, #, [, ], encode them in the URI."
+        "URI MongoDB з .env некоректний. Перевірте MONGO_URL: після '@' має бути "
+        "рівно один hostname. Якщо пароль містить спеціальні символи @, /, :, ?, "
+        "#, [, ], їх потрібно закодувати в URI."
     ) from exc
 
 database = client[get_database_name(MONGO_URL, DATABASE_NAME)]

@@ -16,12 +16,12 @@ def _media_url(output_path: str) -> str | None:
 
 @celery_app.task(bind=True)
 def process_small_image(self, image_path: str) -> dict[str, str]:
-    """Resize a small image in a dedicated queue."""
+    """Зменшує мале зображення в окремій черзі."""
     self.update_state(state="STARTED", meta={"image_path": image_path})
     output_path = resize_image(image_path, size=(200, 200))
     time.sleep(2)
     return {
-        "status": "processed",
+        "status": "оброблено",
         "type": "small",
         "source": image_path,
         "output": output_path,
@@ -30,14 +30,16 @@ def process_small_image(self, image_path: str) -> dict[str, str]:
 
 
 @celery_app.task(bind=True)
-def process_large_image(self, image_path: str) -> dict[str, str]:
-    """Watermark a large image in a dedicated queue."""
+def process_large_image(
+    self, image_path: str, watermark_text: str | None = None
+) -> dict[str, str]:
+    """Додає водяний знак до великого зображення в окремій черзі."""
     self.update_state(state="STARTED", meta={"image_path": image_path})
     watermark = watermark_text or IMAGE_WATERMARK_TEXT
     output_path = add_watermark(image_path, watermark=watermark)
     time.sleep(5)
     return {
-        "status": "processed",
+        "status": "оброблено",
         "type": "large",
         "source": image_path,
         "output": output_path,

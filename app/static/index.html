@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="uk">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,107 +10,107 @@
     <main class="shell">
       <header class="topbar">
         <div>
-          <h1>FastAPI Project Dashboard</h1>
-          <p>To-Do, RabbitMQ, Celery image processing</p>
+          <h1>Панель керування проєктом FastAPI</h1>
+          <p>Список завдань, RabbitMQ, Celery та обробка зображень</p>
         </div>
-        <button id="refreshTodos" type="button">Refresh To-Do</button>
+        <button id="refreshTodos" type="button">Оновити список</button>
       </header>
 
       <section class="grid">
         <article class="panel">
-          <h2>MongoDB To-Do</h2>
+          <h2>Завдання MongoDB</h2>
           <form id="todoForm" class="form">
             <label>
-              Title
-              <input id="todoTitle" required placeholder="Learn Celery" />
+              Назва
+              <input id="todoTitle" required placeholder="Вивчити Celery" />
             </label>
             <label>
-              Description
-              <textarea id="todoDescription" rows="3" placeholder="Short note"></textarea>
+              Опис
+              <textarea id="todoDescription" rows="3" placeholder="Коротка нотатка"></textarea>
             </label>
             <label class="check">
               <input id="todoCompleted" type="checkbox" />
-              Completed
+              Виконано
             </label>
-            <button type="submit">Create To-Do</button>
+            <button type="submit">Створити завдання</button>
           </form>
           <div id="todoList" class="list"></div>
         </article>
 
         <article class="panel">
-          <h2>RabbitMQ Text Task</h2>
+          <h2>Текстове завдання RabbitMQ</h2>
           <form id="rabbitForm" class="form">
             <label>
-              Task text
-              <input id="rabbitTask" required value="Hello, RabbitMQ!" />
+              Текст завдання
+              <input id="rabbitTask" required value="Привіт, RabbitMQ!" />
             </label>
-            <button type="submit">Send To RabbitMQ</button>
+            <button type="submit">Надіслати в RabbitMQ</button>
           </form>
-          <pre id="rabbitResult" class="result">No task sent yet.</pre>
+          <pre id="rabbitResult" class="result">Завдання ще не надсилалось.</pre>
         </article>
 
         <article class="panel wide">
-          <h2>Celery Image Processing</h2>
+          <h2>Обробка зображень Celery</h2>
           <div class="sample-row">
             <label>
-              Sample image
+              Тестове зображення
               <select id="sampleImageSelect"></select>
             </label>
-            <button id="useSampleForSmall" type="button">Use For Small</button>
-            <button id="useSampleForLarge" type="button">Use For Large</button>
+            <button id="useSampleForSmall" type="button">Використати для малого</button>
+            <button id="useSampleForLarge" type="button">Використати для великого</button>
           </div>
 
           <div class="image-grid">
             <form id="smallImageForm" class="form">
-              <h3>Small image</h3>
+              <h3>Мале зображення</h3>
               <label>
-                Image path
+                Шлях до зображення
                 <input id="smallImagePath" value="media/samples/small_landscape.jpg" />
               </label>
               <label>
-                Size KB
+                Розмір у КБ
                 <input id="smallImageSize" type="number" value="100" min="1" />
               </label>
-              <button type="submit">Send Small Image</button>
+              <button type="submit">Надіслати мале зображення</button>
             </form>
 
             <form id="largeImageForm" class="form">
-              <h3>Large image</h3>
+              <h3>Велике зображення</h3>
               <label>
-                Image path
+                Шлях до зображення
                 <input id="largeImagePath" value="media/samples/large_banner.jpg" />
               </label>
               <label>
-                Size KB
+                Розмір у КБ
                 <input id="largeImageSize" type="number" value="2048" min="1" />
               </label>
               <label>
-                Watermark text
+                Текст водяного знака
                 <input id="largeWatermarkText" value="MiBrend 2026" />
               </label>
-              <button type="submit">Send Large Image</button>
+              <button type="submit">Надіслати велике зображення</button>
             </form>
           </div>
 
           <div class="preview-grid">
             <figure>
-              <figcaption>Selected image</figcaption>
-              <img id="selectedImagePreview" alt="Selected input image preview" />
+              <figcaption>Вибране зображення</figcaption>
+              <img id="selectedImagePreview" alt="Попередній перегляд вибраного зображення" />
             </figure>
             <figure>
-              <figcaption>Processed result</figcaption>
-              <img id="processedImagePreview" alt="Processed image preview" />
+              <figcaption>Результат обробки</figcaption>
+              <img id="processedImagePreview" alt="Попередній перегляд обробленого зображення" />
             </figure>
           </div>
 
           <div class="status-row">
             <label>
-              Task ID
-              <input id="imageTaskId" placeholder="Task id appears here" />
+              ID завдання
+              <input id="imageTaskId" placeholder="Тут з'явиться ID завдання" />
             </label>
-            <button id="checkImageTask" type="button">Check Status</button>
+            <button id="checkImageTask" type="button">Перевірити статус</button>
           </div>
-          <pre id="imageResult" class="result">No image task sent yet.</pre>
+          <pre id="imageResult" class="result">Завдання для зображення ще не надсилалось.</pre>
         </article>
       </section>
     </main>

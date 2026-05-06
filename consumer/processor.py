@@ -15,7 +15,7 @@ DATABASE_NAME = os.getenv("DATABASE_NAME")
 RESULTS_COLLECTION_NAME = os.getenv("RABBITMQ_RESULTS_COLLECTION", "task_results")
 
 if not MONGO_URL:
-    raise RuntimeError("MONGO_URL or MONGODB_URL is not set in the .env file")
+    raise RuntimeError("У файлі .env не задано MONGO_URL або MONGODB_URL")
 
 
 def get_database_name(mongo_url: str, explicit_database_name: str | None) -> str:
@@ -28,7 +28,7 @@ def get_database_name(mongo_url: str, explicit_database_name: str | None) -> str
         return database_name
 
     raise RuntimeError(
-        "DATABASE_NAME is not set in the .env file and was not found in the MongoDB URI"
+        "DATABASE_NAME не задано у файлі .env і не знайдено в URI MongoDB"
     )
 
 
@@ -38,17 +38,17 @@ results_collection = database.get_collection(RESULTS_COLLECTION_NAME)
 
 
 def process_task(task: str) -> dict:
-    """Simulate a long-running task and save its result to MongoDB."""
-    print(f"[x] Processing task: {task}")
+    """Імітує тривалу обробку завдання та зберігає результат у MongoDB."""
+    print(f"[x] Обробка завдання: {task}")
     time.sleep(2)
 
     result_document = {
         "task": task,
-        "status": "completed",
+        "status": "завершено",
         "processed_at": datetime.now(UTC),
     }
     insert_result = results_collection.insert_one(result_document)
     result_document["id"] = str(insert_result.inserted_id)
 
-    print(f"[x] Task completed and saved to MongoDB: {result_document['id']}")
+    print(f"[x] Завдання завершено та збережено в MongoDB: {result_document['id']}")
     return result_document

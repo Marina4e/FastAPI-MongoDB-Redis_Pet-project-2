@@ -19,19 +19,19 @@ def get_connection_parameters():
         import pika
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "The 'pika' package is not installed. Run 'pip install -r requirements.txt'."
+            "Пакет 'pika' не встановлено. Запустіть 'pip install -r requirements.txt'."
         ) from exc
 
     return pika.URLParameters(RABBITMQ_URL)
 
 
 def publish_message(message: str) -> None:
-    """Publish a task message to RabbitMQ."""
+    """Публікує повідомлення про завдання в RabbitMQ."""
     try:
         import pika
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "The 'pika' package is not installed. Run 'pip install -r requirements.txt'."
+            "Пакет 'pika' не встановлено. Запустіть 'pip install -r requirements.txt'."
         ) from exc
 
     connection = pika.BlockingConnection(get_connection_parameters())
@@ -47,6 +47,6 @@ def publish_message(message: str) -> None:
                 delivery_mode=2,
             ),
         )
-        print(f"[x] Sent task to RabbitMQ: {message}")
+        print(f"[x] Надіслано завдання в RabbitMQ: {message}")
     finally:
         connection.close()

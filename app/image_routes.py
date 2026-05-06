@@ -38,8 +38,8 @@ def _load_celery_tasks():
         raise HTTPException(
             status_code=503,
             detail=(
-                "Celery/Pillow dependencies are not installed. "
-                "Run: pip install -r requirements.txt"
+                "Залежності Celery/Pillow не встановлені. "
+                "Запустіть: pip install -r requirements.txt"
             ),
         ) from exc
 
@@ -87,7 +87,7 @@ async def process_image(payload: ImageProcessRequest):
     )
 
     return ImageProcessResponse(
-        status="Task published",
+        status="Завдання опубліковано",
         task_id=async_result.id,
         image_path=payload.image_path,
         image_type=image_type,
@@ -119,7 +119,7 @@ async def process_images_bulk(payload: BulkImageProcessRequest):
         task_ids.append(async_result.id)
 
     return BulkImageProcessResponse(
-        status="Tasks published",
+        status="Завдання опубліковано",
         total_published=len(task_ids),
         small_queue=SMALL_IMAGE_QUEUE,
         large_queue=LARGE_IMAGE_QUEUE,
@@ -135,7 +135,7 @@ async def get_image_task_status(task_id: str):
     except ImportError as exc:
         raise HTTPException(
             status_code=503,
-            detail="Celery dependency is not installed. Run: pip install -r requirements.txt",
+            detail="Залежність Celery не встановлена. Запустіть: pip install -r requirements.txt",
         ) from exc
 
     async_result = await run_in_threadpool(AsyncResult, task_id, app=celery_app)

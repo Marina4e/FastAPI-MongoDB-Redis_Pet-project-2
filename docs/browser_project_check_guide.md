@@ -1,51 +1,45 @@
-# Проверка проекта с пониманием кода
+# Перевірка проєкту з розумінням коду
 
-Этот файл помогает проверить проект шаг за шагом: от самого простого запуска до браузерной проверки dashboard через Playwright.
+Цей файл допомагає перевірити весь проєкт крок за кроком: від найпростішого запуску до автоматичної браузерної перевірки через Playwright.
 
-## 1. Самая простая картина проекта
+## 1. Загальна картина проєкту
 
-Проект состоит из нескольких частей:
+У проєкті є кілька частин, і кожна має свою роль:
 
-- `FastAPI` принимает HTTP-запросы из браузера и Swagger.
-- `MongoDB Atlas` хранит To-Do задачи.
-- `Redis` хранит быстрый кэш.
-- `RabbitMQ` принимает текстовые задачи в очередь.
-- `Celery` берёт задачи обработки картинок из RabbitMQ.
-- `Flower` показывает Celery-задачи в браузере.
-- `Dashboard` на `http://127.0.0.1:8000/dashboard` даёт кнопки для ручной проверки.
-- `Playwright` может сам открыть браузер и нажать эти кнопки за тебя.
+- `FastAPI` приймає HTTP-запити з браузера та Swagger.
+- `MongoDB Atlas` зберігає завдання списку справ.
+- `Redis` зберігає швидкий кеш.
+- `RabbitMQ` приймає текстові завдання в чергу.
+- `Celery` обробляє завдання для зображень.
+- `Flower` показує стан Celery у браузері.
+- `Dashboard` на `http://127.0.0.1:8000/dashboard` дає кнопки для ручної перевірки.
+- `Playwright` може автоматично відкрити браузер і натиснути ці кнопки.
 
-## 2. Главные файлы и их роль
+## 2. Основні файли та їхня роль
 
 ### `Dockerfile`
 
-Роль: описывает Python-образ для контейнеров `api`, `celery`, `flower`, `rabbitmq-consumer`.
+Роль: описує Python-образ для контейнерів `api`, `celery`, `flower`, `rabbitmq-consumer`.
 
-Главная строка:
+Головний рядок:
 
 ```dockerfile
 FROM python:3.12.10-slim
 ```
 
-Результат: внутри Docker будет Python `3.12.10`, как в твоём виртуальном окружении.
+Результат: усередині Docker використовується Python `3.12.10`, як і у твоєму віртуальному середовищі.
 
-Проверка:
+Перевірка:
 
 ```powershell
 docker compose exec -T api python --version
 ```
 
-Ожидаемый результат:
-
-```text
-Python 3.12.10
-```
-
 ### `docker-compose.yml`
 
-Роль: запускает все сервисы вместе.
+Роль: запускає всі сервіси разом.
 
-Что смотреть в коде:
+Що дивитися в коді:
 
 ```yaml
 services:
@@ -57,9 +51,9 @@ services:
   rabbitmq:
 ```
 
-Результат: одной командой поднимаются FastAPI, Celery, Flower, Redis, RabbitMQ и consumer.
+Результат: однією командою підіймаються FastAPI, Celery, Flower, Redis, RabbitMQ та consumer.
 
-Проверка:
+Перевірка:
 
 ```powershell
 .\up.ps1
@@ -68,27 +62,27 @@ docker compose ps
 
 ### `app/main.py`
 
-Роль: создаёт FastAPI-приложение и подключает роуты.
+Роль: створює FastAPI-застосунок і підключає маршрути.
 
-Что смотреть:
+Що дивитися:
 
 ```python
-app.include_router(todo_router, prefix="/todos", tags=["To-Do List"])
+app.include_router(todo_router, prefix="/todos", tags=["Список завдань"])
 app.include_router(rabbitmq_router, prefix="/rabbitmq", tags=["RabbitMQ"])
-app.include_router(image_router, prefix="/images", tags=["Celery Image Processor"])
+app.include_router(image_router, prefix="/images", tags=["Обробка зображень Celery"])
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 ```
 
-Как это проявляется в браузере:
+Як це видно в роботі:
 
-- `/todos/` работает для To-Do.
-- `/rabbitmq/send-task/` работает для RabbitMQ.
-- `/images/process/` работает для картинок.
-- `/static/app.js` отдаёт frontend JavaScript.
-- `/media/samples/...` и `/media/processed/...` показывают картинки.
+- `/todos/` працює для списку завдань;
+- `/rabbitmq/send-task/` працює для RabbitMQ;
+- `/images/process/` працює для зображень;
+- `/static/app.js` віддає frontend JavaScript;
+- `/media/samples/...` та `/media/processed/...` показують зображення.
 
-Dashboard отдаётся здесь:
+Панель керування віддається тут:
 
 ```python
 @app.get("/dashboard", include_in_schema=False)
@@ -96,13 +90,13 @@ async def dashboard():
     return FileResponse(STATIC_DIR / "index.html")
 ```
 
-Результат: открывается `http://127.0.0.1:8000/dashboard`.
+Результат: відкривається `http://127.0.0.1:8000/dashboard`.
 
 ### `app/static/index.html`
 
-Роль: HTML-страница dashboard.
+Роль: HTML-сторінка dashboard.
 
-Что искать:
+Що шукати:
 
 ```html
 <form id="todoForm">
@@ -112,19 +106,19 @@ async def dashboard():
 <input id="largeWatermarkText" value="MiBrend 2026" />
 ```
 
-Результат в браузере:
+Результат у браузері:
 
-- форма To-Do;
+- форма списку завдань;
 - форма RabbitMQ;
-- форма Small image;
-- форма Large image;
-- поле для watermark.
+- форма для малого зображення;
+- форма для великого зображення;
+- поле для тексту водяного знака.
 
 ### `app/static/app.js`
 
-Роль: оживляет dashboard. Именно этот файл реагирует на клики.
+Роль: оживляє dashboard. Саме цей файл реагує на кліки.
 
-Create To-Do:
+Створення завдання:
 
 ```javascript
 await requestJson("/todos/", {
@@ -144,7 +138,7 @@ await requestJson("/rabbitmq/send-task/", {
 });
 ```
 
-Картинки:
+Зображення:
 
 ```javascript
 await requestJson("/images/process/", {
@@ -154,13 +148,13 @@ await requestJson("/images/process/", {
 });
 ```
 
-Результат: когда ты нажимаешь кнопку в браузере, JavaScript отправляет запрос в FastAPI.
+Результат: коли ти натискаєш кнопку в браузері, JavaScript надсилає запит у FastAPI.
 
 ### `app/image_routes.py`
 
-Роль: принимает запросы на обработку картинок и решает, в какую очередь отправить задачу.
+Роль: приймає запити на обробку зображень і вирішує, в яку чергу відправити завдання.
 
-Главная логика:
+Головна логіка:
 
 ```python
 def classify_image_queue(image_size_kb: int) -> tuple[str, str]:
@@ -169,12 +163,12 @@ def classify_image_queue(image_size_kb: int) -> tuple[str, str]:
     return "large", LARGE_IMAGE_QUEUE
 ```
 
-Что это значит:
+Що це означає:
 
-- если `Size KB` меньше или равно `1024`, задача идёт в `small_images`;
-- если больше `1024`, задача идёт в `large_images`.
+- якщо `Розмір у КБ` менший або дорівнює `1024`, завдання йде в `small_images`;
+- якщо більший за `1024`, завдання йде в `large_images`.
 
-Для large image FastAPI передаёт watermark в Celery:
+Для великого зображення FastAPI передає текст водяного знака в Celery:
 
 ```python
 if image_type == "large":
@@ -183,18 +177,18 @@ if image_type == "large":
 
 ### `parallel_image_processor/tasks.py`
 
-Роль: Celery-задачи.
+Роль: Celery-завдання.
 
-Small image:
+Мале зображення:
 
 ```python
 def process_small_image(self, image_path: str) -> dict[str, str]:
     output_path = resize_image(image_path, size=(200, 200))
 ```
 
-Результат: картинка уменьшается.
+Результат: зображення зменшується.
 
-Large image:
+Велике зображення:
 
 ```python
 def process_large_image(self, image_path: str, watermark_text: str | None = None) -> dict[str, str]:
@@ -202,13 +196,13 @@ def process_large_image(self, image_path: str, watermark_text: str | None = None
     output_path = add_watermark(image_path, watermark=watermark)
 ```
 
-Результат: на картинку добавляется watermark.
+Результат: до зображення додається водяний знак.
 
 ### `parallel_image_processor/utils.py`
 
-Роль: реальная работа с картинками через Pillow.
+Роль: реальна робота із зображеннями через Pillow.
 
-Где рисуется watermark:
+Де визначається місце водяного знака:
 
 ```python
 position = (
@@ -217,271 +211,196 @@ position = (
 )
 ```
 
-Это правый нижний угол.
+Це правий нижній кут.
 
-Сама надпись рисуется здесь:
+Сам напис додається тут:
 
 ```python
 draw.text(position, watermark, fill=(255, 255, 255, 230), font=font)
 ```
 
-Результат появляется в:
+Результат з'являється в:
 
 ```text
 media/processed/
 ```
 
-## 3. Установка Playwright для Python
+## 3. Встановлення Playwright для Python
 
-Playwright нужен, чтобы автоматически открыть браузер и проверить dashboard.
-
-### Шаг 1. Открой PowerShell в папке проекта
-
-Папка проекта:
+### Крок 1. Відкрий PowerShell у папці проєкту
 
 ```powershell
 cd D:\VSCode_Python_Projects_26\FastAPI_Mongo_db_Pet_project_2_26
 ```
 
-### Шаг 2. Активируй виртуальное окружение
+### Крок 2. Активуй віртуальне середовище
 
 ```powershell
 .\venv\Scripts\activate
 ```
 
-Если всё хорошо, слева в терминале появится `(venv)`.
-
-### Шаг 3. Проверь Python
+### Крок 3. Перевір Python
 
 ```powershell
 python --version
 ```
 
-Ожидаемо:
+Очікувано:
 
 ```text
 Python 3.12.10
 ```
 
-### Шаг 4. Установи Playwright
+### Крок 4. Встанови Playwright
 
 ```powershell
 pip install playwright
 ```
 
-### Шаг 5. Установи браузер Chromium для Playwright
+### Крок 5. Встанови Chromium для Playwright
 
 ```powershell
 python -m playwright install chromium
 ```
 
-Это скачает браузер, которым Playwright будет управлять автоматически.
-
-Проверка установки:
+Перевірка встановлення:
 
 ```powershell
-python -c "from playwright.sync_api import sync_playwright; print('Playwright works')"
+python -c "from playwright.sync_api import sync_playwright; print('Playwright працює')"
 ```
 
-Ожидаемо:
-
-```text
-Playwright works
-```
-
-## 4. Запуск проекта
-
-Запусти всё через Docker:
+## 4. Запуск проєкту
 
 ```powershell
 .\up.ps1
-```
-
-Проверь контейнеры:
-
-```powershell
 docker compose ps
 ```
 
-Ожидаемо:
-
-- `fastapi-app` должен быть `Up`;
-- `celery-image-worker` должен быть `Up`;
-- `flower-monitor` должен быть `Up`;
-- `redis-cache` должен быть `healthy`;
-- `rabbitmq-broker` должен быть `healthy`;
-- `rabbitmq-task-consumer` должен быть `Up`.
-
-Открой dashboard:
+Після цього відкрий:
 
 ```text
 http://127.0.0.1:8000/dashboard
 ```
 
-## 5. Ручная проверка dashboard
+## 5. Ручна перевірка dashboard
 
-### Проверка 1. Create To-Do
+### Створення завдання
 
-Что сделать:
+1. У полі `Назва` введи `Моє перше завдання з dashboard`.
+2. У полі `Опис` введи `Перевірка FastAPI і MongoDB`.
+3. Натисни `Створити завдання`.
 
-1. В `Title` напиши `My first dashboard task`.
-2. В `Description` напиши `Checking FastAPI and MongoDB`.
-3. Нажми `Create To-Do`.
+Що відбувається:
 
-Что происходит под капотом:
+- `app/static/app.js` надсилає `POST /todos/`;
+- `app/routes.py` зберігає завдання в MongoDB;
+- у dashboard з'являється новий запис.
 
-- браузер запускает JavaScript из `app/static/app.js`;
-- JavaScript отправляет `POST /todos/`;
-- FastAPI обрабатывает запрос в `app/routes.py`;
-- задача сохраняется в MongoDB.
+### Перевірка RabbitMQ
 
-Где увидеть результат:
+1. У полі `Текст завдання` введи `Привіт із dashboard`.
+2. Натисни `Надіслати в RabbitMQ`.
 
-- в dashboard список To-Do обновится;
-- в Swagger можно проверить `GET /todos/`;
-- в MongoDB Atlas можно увидеть документ.
+Що відбувається:
 
-### Проверка 2. RabbitMQ Text Task
+- `app/static/app.js` надсилає `POST /rabbitmq/send-task/`;
+- `app/rabbitmq_routes.py` викликає producer;
+- `producer/producer.py` публікує повідомлення в RabbitMQ;
+- `consumer/worker.py` і `consumer/processor.py` обробляють його;
+- результат зберігається в MongoDB collection `task_results`.
 
-Что сделать:
+### Перевірка малого зображення
 
-1. В поле `Task text` напиши `Hello from dashboard`.
-2. Нажми `Send To RabbitMQ`.
+1. У блоці `Тестове зображення` вибери `small_landscape.jpg`.
+2. Натисни `Використати для малого`.
+3. Переконайся, що `Розмір у КБ` менший за `1024`.
+4. Натисни `Надіслати мале зображення`.
+5. Натискай `Перевірити статус`, поки не побачиш `SUCCESS`.
 
-Что происходит:
+Що відбувається:
 
-- frontend отправляет `POST /rabbitmq/send-task/`;
-- FastAPI вызывает producer;
-- producer публикует сообщение в RabbitMQ;
-- `rabbitmq-consumer` забирает сообщение;
-- результат сохраняется в MongoDB collection `task_results`.
+- FastAPI бачить маленький розмір;
+- завдання йде в `small_images`;
+- `parallel_image_processor/tasks.py` викликає `resize_image`;
+- результат зберігається як `media/processed/small_landscape_small.jpg`.
 
-Код для изучения:
+### Перевірка великого зображення
 
-- `app/rabbitmq_routes.py`;
-- `producer/producer.py`;
-- `consumer/worker.py`;
-- `consumer/processor.py`.
+1. У блоці `Тестове зображення` вибери `large_banner.jpg`.
+2. Натисни `Використати для великого`.
+3. Переконайся, що `Розмір у КБ` більший за `1024`, наприклад `2048`.
+4. У полі `Текст водяного знака` введи `MiBrend 2026`.
+5. Натисни `Надіслати велике зображення`.
+6. Натискай `Перевірити статус`, поки не побачиш `SUCCESS`.
 
-### Проверка 3. Send Small Image
+Що відбувається:
 
-Что сделать:
+- FastAPI відправляє завдання в `large_images`;
+- `process_large_image` передає текст у `add_watermark`;
+- `parallel_image_processor/utils.py` малює водяний знак у правому нижньому куті;
+- результат зберігається в `media/processed/large_banner_watermarked.jpg`.
 
-1. В `Sample image` выбери `small_landscape.jpg`.
-2. Нажми `Use For Small`.
-3. Проверь, что `Size KB` меньше `1024`.
-4. Нажми `Send Small Image`.
-5. Нажимай `Check Status`, пока не будет `SUCCESS`.
+## 6. Автоматична перевірка Playwright
 
-Что происходит:
-
-- FastAPI видит маленький размер;
-- задача идёт в `small_images`;
-- Celery вызывает `resize_image`;
-- результат сохраняется как `media/processed/small_landscape_small.jpg`.
-
-Где увидеть результат:
-
-- в dashboard в блоке `Processed result`;
-- в папке `media/processed`;
-- в JSON поле `output_url`.
-
-### Проверка 4. Send Large Image и watermark
-
-Что сделать:
-
-1. В `Sample image` выбери `large_banner.jpg`.
-2. Нажми `Use For Large`.
-3. Убедись, что `Size KB` больше `1024`, например `2048`.
-4. В `Watermark text` напиши `MiBrend 2026`.
-5. Нажми `Send Large Image`.
-6. Нажимай `Check Status`, пока не будет `SUCCESS`.
-
-Что происходит:
-
-- FastAPI видит размер больше `1024`;
-- задача идёт в `large_images`;
-- Celery вызывает `process_large_image`;
-- `process_large_image` передаёт текст watermark в `add_watermark`;
-- Pillow рисует текст в правом нижнем углу.
-
-Где увидеть результат:
-
-- dashboard покажет обработанную картинку;
-- файл будет здесь: `media/processed/large_banner_watermarked.jpg`;
-- JSON покажет `"watermark": "MiBrend 2026"`.
-
-## 6. Автоматическая проверка Playwright
-
-После установки Playwright и запуска Docker выполни:
+Після запуску Docker виконай:
 
 ```powershell
 python tests/browser_dashboard_check.py
 ```
 
-Что делает скрипт:
+Скрипт:
 
-1. Открывает Chromium.
-2. Заходит на `http://127.0.0.1:8000/dashboard`.
-3. Проверяет, что видны кнопки:
-   - `Create To-Do`;
-   - `Send To RabbitMQ`;
-   - `Send Small Image`;
-   - `Send Large Image`.
-4. Создаёт To-Do.
-5. Отправляет RabbitMQ-задачу.
-6. Отправляет small image.
-7. Ждёт `SUCCESS`.
-8. Отправляет large image с watermark `Playwright MiBrend 2026`.
-9. Ждёт `SUCCESS`.
-10. Делает screenshot.
+1. Відкриває `http://127.0.0.1:8000/dashboard`.
+2. Перевіряє наявність кнопок.
+3. Створює завдання.
+4. Надсилає RabbitMQ-завдання.
+5. Перевіряє мале зображення.
+6. Перевіряє велике зображення з watermark `Playwright MiBrend 2026`.
+7. Зберігає скриншот у `media/processed/playwright_dashboard_check.png`.
 
-Ожидаемый результат:
+Очікуваний результат:
 
 ```text
-Dashboard browser check passed.
-Screenshot: media/processed/playwright_dashboard_check.png
+Браузерна перевірка dashboard пройшла успішно.
+Скриншот: media/processed/playwright_dashboard_check.png
 ```
 
-## 7. Проверка через Swagger
+## 7. Перевірка через Swagger
 
-Открой:
+Відкрий:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Проверь endpoints:
+Перевір endpoints:
 
-- `GET /` — базовая проверка API;
-- `POST /todos/` — создать To-Do;
-- `GET /todos/` — список To-Do;
-- `POST /rabbitmq/send-task/` — отправить RabbitMQ-задачу;
-- `GET /images/samples/` — список sample-картинок;
-- `POST /images/process/` — отправить картинку в Celery;
-- `GET /images/tasks/{task_id}` — проверить Celery-задачу.
+- `GET /` — базова перевірка API;
+- `POST /todos/` — створити завдання;
+- `GET /todos/` — список завдань;
+- `POST /rabbitmq/send-task/` — відправити RabbitMQ-завдання;
+- `GET /images/samples/` — список тестових зображень;
+- `POST /images/process/` — відправити зображення в Celery;
+- `GET /images/tasks/{task_id}` — перевірити Celery-завдання.
 
-## 8. Как остановить проект
-
-Когда закончила проверку:
+## 8. Як зупинити проєкт
 
 ```powershell
 .\down.ps1
 ```
 
-Или:
+Або:
 
 ```powershell
 docker compose down
 ```
 
-## 9. Мини-карта: кнопка -> код -> результат
+## 9. Мінікарта: кнопка -> код -> результат
 
-| Кнопка | Frontend | Backend | Очередь/сервис | Результат |
+| Кнопка | Frontend | Backend | Черга/сервіс | Результат |
 | --- | --- | --- | --- | --- |
-| `Create To-Do` | `app/static/app.js` | `app/routes.py` | MongoDB | новая задача в списке |
-| `Send To RabbitMQ` | `app/static/app.js` | `app/rabbitmq_routes.py` | RabbitMQ | текстовая задача обработана consumer |
-| `Send Small Image` | `app/static/app.js` | `app/image_routes.py` | `small_images` | уменьшенная картинка |
-| `Send Large Image` | `app/static/app.js` | `app/image_routes.py` | `large_images` | картинка с watermark |
-| `Check Status` | `app/static/app.js` | `app/image_routes.py` | Celery result backend | JSON-статус и preview |
-
+| `Створити завдання` | `app/static/app.js` | `app/routes.py` | MongoDB | нове завдання в списку |
+| `Надіслати в RabbitMQ` | `app/static/app.js` | `app/rabbitmq_routes.py` | RabbitMQ | текстове завдання обробляє consumer |
+| `Надіслати мале зображення` | `app/static/app.js` | `app/image_routes.py` | `small_images` | зменшене зображення |
+| `Надіслати велике зображення` | `app/static/app.js` | `app/image_routes.py` | `large_images` | зображення з водяним знаком |
+| `Перевірити статус` | `app/static/app.js` | `app/image_routes.py` | Celery result backend | JSON-статус і preview |

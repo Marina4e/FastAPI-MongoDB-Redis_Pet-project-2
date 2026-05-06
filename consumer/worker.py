@@ -17,25 +17,25 @@ RABBITMQ_QUEUE = os.getenv("RABBITMQ_QUEUE", "task_queue")
 
 
 def callback(ch, method, properties, body):
-    """Handle a task from RabbitMQ."""
+    """Обробляє завдання з RabbitMQ."""
     task = body.decode("utf-8")
-    print(f"[x] Received task: {task}")
+    print(f"[x] Отримано завдання: {task}")
 
     try:
         process_task(task)
         ch.basic_ack(delivery_tag=method.delivery_tag)
     except Exception as exc:
-        print(f"[!] Task processing failed: {exc}")
+        print(f"[!] Не вдалося обробити завдання: {exc}")
         ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
 
 def start_worker() -> None:
-    """Start a RabbitMQ consumer worker."""
+    """Запускає RabbitMQ consumer worker."""
     try:
         import pika
     except ModuleNotFoundError as exc:
         raise RuntimeError(
-            "The 'pika' package is not installed. Run 'pip install -r requirements.txt'."
+            "Пакет 'pika' не встановлено. Запустіть 'pip install -r requirements.txt'."
         ) from exc
 
     connection = pika.BlockingConnection(pika.URLParameters(RABBITMQ_URL))
@@ -45,7 +45,7 @@ def start_worker() -> None:
     channel.basic_qos(prefetch_count=1)
     channel.basic_consume(queue=RABBITMQ_QUEUE, on_message_callback=callback)
 
-    print("[*] Waiting for messages. Press CTRL+C to exit.")
+    print("[*] Очікування повідомлень. Для виходу натисніть CTRL+C.")
     channel.start_consuming()
 
 

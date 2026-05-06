@@ -54,9 +54,9 @@ Redis був доданий для вивчення кешування за па
 Логіка така:
 
 1. Перший запит до `GET /todos/{task_id}` перевіряє Redis.
-2. Якщо ключ відсутній, з'являється `Cache miss`, і дані читаються з MongoDB.
+2. Якщо ключ відсутній, з'являється повідомлення `Кеш відсутній`, і дані читаються з MongoDB.
 3. Після цього завдання записується в Redis на визначений час життя ключа.
-4. Повторний запит до того самого `task_id` дає `Cache hit`, і дані повертаються вже з кешу.
+4. Повторний запит до того самого `task_id` дає повідомлення `Кеш знайдено`, і дані повертаються вже з кешу.
 5. Після `PUT` або `DELETE` кеш для конкретного завдання скидається.
 
 Таким чином у проєкті на практиці показано різницю між основним сховищем даних і швидким тимчасовим кешем.
@@ -217,13 +217,13 @@ RabbitMQ login:  guest / guest
 
 Через `Dashboard` можна перевірити основні кнопки без ручного JSON:
 
-- `Create To-Do` створює запис у MongoDB через `POST /todos/`;
-- `Send To RabbitMQ` відправляє текстову задачу через `POST /rabbitmq/send-task/`;
-- `Send Small Image` відправляє картинку в Celery-чергу `small_images`;
-- `Send Large Image` відправляє картинку в Celery-чергу `large_images` і додає watermark;
-- `Check Status` перевіряє Celery task id і показує результат, якщо задача завершилась.
+- `Створити завдання` створює запис у MongoDB через `POST /todos/`;
+- `Надіслати в RabbitMQ` відправляє текстову задачу через `POST /rabbitmq/send-task/`;
+- `Надіслати мале зображення` відправляє картинку в Celery-чергу `small_images`;
+- `Надіслати велике зображення` відправляє картинку в Celery-чергу `large_images` і додає водяний знак;
+- `Перевірити статус` перевіряє Celery task id і показує результат, якщо задача завершилась.
 
-У блоці `Sample image` можна вибрати файл із `media/samples`, натиснути `Use For Small` або `Use For Large`, і dashboard сам підставить шлях до картинки. Для `Large image` можна окремо змінити поле `Watermark text`, наприклад `MiBrend 2026`.
+У блоці `Тестове зображення` можна вибрати файл із `media/samples`, натиснути `Використати для малого` або `Використати для великого`, і dashboard сам підставить шлях до картинки. Для `Великого зображення` можна окремо змінити поле `Текст водяного знака`, наприклад `MiBrend 2026`.
 
 Подивитися логи всіх сервісів:
 
@@ -298,9 +298,9 @@ python consumer/worker.py
 
 1. Створити нове завдання через `POST /todos/`.
 2. Викликати `GET /todos/{task_id}` вперше.
-   У терміналі з'явиться `Cache miss`.
+   У терміналі з'явиться `Кеш відсутній`.
 3. Викликати той самий `GET /todos/{task_id}` вдруге.
-   У терміналі з'явиться `Cache hit`.
+   У терміналі з'явиться `Кеш знайдено`.
 4. Перевірити ключ у Redis:
 
 ```powershell
@@ -346,7 +346,7 @@ http://127.0.0.1:8000/docs
 
 ```json
 {
-  "task": "Hello, RabbitMQ!"
+  "task": "Привіт, RabbitMQ!"
 }
 ```
 
@@ -354,8 +354,8 @@ http://127.0.0.1:8000/docs
 
 ```json
 {
-  "status": "Task sent",
-  "task": "Hello, RabbitMQ!",
+  "status": "Завдання надіслано",
+  "task": "Привіт, RabbitMQ!",
   "queue": "task_queue"
 }
 ```
@@ -363,9 +363,9 @@ http://127.0.0.1:8000/docs
 7. Подивіться на консоль воркера. Там має з'явитися приблизно таке:
 
 ```text
-[x] Received task: Hello, RabbitMQ!
-[x] Processing task: Hello, RabbitMQ!
-[x] Task completed and saved to MongoDB: <id>
+[x] Отримано завдання: Привіт, RabbitMQ!
+[x] Обробка завдання: Привіт, RabbitMQ!
+[x] Завдання завершено та збережено в MongoDB: <id>
 ```
 
 8. Для перевірки паралельної обробки відкрийте ще один або два термінали й запустіть ще кілька воркерів:
@@ -377,7 +377,7 @@ python consumer/worker.py
 9. Надішліть кілька різних задач через Swagger або `curl`:
 
 ```powershell
-curl -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Task 1\"}"
+curl -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Завдання 1\"}"
 ```
 10. Переконайтеся, що задачі розподіляються між воркерами.
 
@@ -387,21 +387,21 @@ python consumer/worker.py
 
 Правильні варіанти для Windows PowerShell:
 
-curl.exe -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Task 1\"}"
+curl.exe -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Завдання 1\"}"
 
 Або ще краще, по-пауершеллівськи:
 
 Invoke-RestMethod -Method POST `
   -Uri "http://127.0.0.1:8000/rabbitmq/send-task/" `
   -ContentType "application/json" `
-  -Body '{"task":"Task 1"}'
+  -Body '{"task":"Завдання 1"}'
 
 Найпростіший і найнадійніший для тебе варіант:
 
 irm -Method POST `
   -Uri "http://127.0.0.1:8000/rabbitmq/send-task/" `
   -ContentType "application/json" `
-  -Body '{"task":"Task 1"}'
+  -Body '{"task":"Завдання 1"}'
 
 По воркерах: так, це нормально, що другий мовчить.
 
@@ -426,8 +426,8 @@ RabbitMQ не дублює одне повідомлення в обидва в�
 
 Після цього дивись в обидва вікна воркерів. Зазвичай буде приблизно так:
 
-один воркер взяв Task 1, потім Task 3, Task 5
-другий воркер взяв Task 2, потім Task 4, Task 6
+один воркер взяв Завдання 1, потім Завдання 3, Завдання 5
+другий воркер взяв Завдання 2, потім Завдання 4, Завдання 6
 
 Не завжди ідеально по порядку, але розподіл ти побачиш.
 
@@ -489,7 +489,7 @@ docker compose logs -f celery
 IMAGE_WATERMARK_TEXT=MiBrend 2026
 ```
 
-Але в dashboard його можна змінити прямо перед запуском великої картинки в полі `Watermark text`. Це значення піде тільки в конкретну Celery-задачу.
+Але в dashboard його можна змінити прямо перед запуском великої картинки в полі `Текст водяного знака`. Це значення піде тільки в конкретну Celery-задачу.
 
 Що означає `Large image` у цьому проєкті:
 
@@ -499,7 +499,7 @@ IMAGE_WATERMARK_TEXT=MiBrend 2026
 - якщо `image_size_kb > SMALL_IMAGE_MAX_KB`, задача йде в `large_images`;
 - `large_images` запускає `process_large_image`, а там викликається `add_watermark`.
 
-Тобто зараз "велика картинка" визначається числом, яке ти отправляешь у полі `Size KB`, а не автоматично вимірюється з файлу. Сам watermark змінюється або через `.env` (`IMAGE_WATERMARK_TEXT`), або прямо в dashboard у полі `Watermark text`.
+Тобто зараз "велика картинка" визначається числом, яке ти відправляєш у полі `Розмір у КБ`, а не автоматично вимірюється з файлу. Сам водяний знак змінюється або через `.env` (`IMAGE_WATERMARK_TEXT`), або прямо в dashboard у полі `Текст водяного знака`.
 
 Приклад відправки одного зображення:
 
@@ -634,22 +634,3 @@ git push
 - час життя кешу налаштовується через `CACHE_TTL_SECONDS`.
 
 ---
-
-## English Summary
-
-This project is a study-oriented To-Do API built with `FastAPI`, using `MongoDB Atlas` as the main database and `Redis` for caching repeated requests.
-
-### What was implemented
-
-- CRUD operations for tasks
-- MongoDB Atlas integration
-- Redis cache for `GET /todos/{task_id}`
-- Cache invalidation after update and delete
-- Docker Compose setup for Redis
-- Environment-based configuration with `.env`
-
-### Short description
-
-This project demonstrates how a backend application can combine `FastAPI`, `MongoDB`, and `Redis` in one workflow.  
-Tasks are stored in MongoDB, while repeated reads of a single task can be served from Redis for better performance.  
-The project also shows practical work with REST API routes, cloud database integration, Docker-based local services, and basic caching strategy implementation.

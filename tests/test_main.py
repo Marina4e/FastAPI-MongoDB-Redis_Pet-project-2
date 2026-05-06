@@ -11,7 +11,7 @@ def test_root_returns_welcome_message():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "Welcome to the To-Do List API!"}
+    assert response.json() == {"message": "Ласкаво просимо до API списку завдань!"}
 
 
 def test_send_task_endpoint(monkeypatch):
@@ -22,12 +22,12 @@ def test_send_task_endpoint(monkeypatch):
 
     monkeypatch.setattr("app.rabbitmq_routes.publish_message", fake_publish_message)
 
-    response = client.post("/rabbitmq/send-task/", json={"task": "Hello, RabbitMQ!"})
+    response = client.post("/rabbitmq/send-task/", json={"task": "Привіт, RabbitMQ!"})
 
     assert response.status_code == 200
     assert response.json() == {
-        "status": "Task sent",
-        "task": "Hello, RabbitMQ!",
+        "status": "Завдання надіслано",
+        "task": "Привіт, RabbitMQ!",
         "queue": get_rabbitmq_queue_name(),
     }
-    assert sent_tasks == ["Hello, RabbitMQ!"]
+    assert sent_tasks == ["Привіт, RabbitMQ!"]

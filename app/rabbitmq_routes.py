@@ -14,16 +14,16 @@ async def send_task(payload: RabbitMQTaskCreate):
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,
-            detail=f"RabbitMQ is unavailable: {exc}",
+            detail=f"RabbitMQ недоступний: {exc}",
         ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=503,
-            detail=f"RabbitMQ is unavailable: {exc}",
+            detail=f"RabbitMQ недоступний: {exc}",
         ) from exc
 
     return RabbitMQTaskResponse(
-        status="Task sent",
+        status="Завдання надіслано",
         task=payload.task,
         queue=get_rabbitmq_queue_name(),
     )
