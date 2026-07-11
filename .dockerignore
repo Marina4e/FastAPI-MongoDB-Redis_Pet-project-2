@@ -1,0 +1,9 @@
+.git
+.pytest_cache
+.vscode
+__pycache__
+*.pyc
+venv
+.env
+media/processed
+media/uploads

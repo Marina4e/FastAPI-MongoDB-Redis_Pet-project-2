@@ -1,0 +1,10 @@
+INFO:     Started server process [21772]
+INFO:     Waiting for application startup.
+INFO:app.main:Static dashboard available at /dashboard
+INFO:app.main:Redis status: ok
+INFO:app.main:MongoDB status: unavailable
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8011 (Press CTRL+C to quit)
+INFO:app.request:request_completed request_id=ea7f1d3b47b1 method=GET path=/api status=200 duration_ms=2.45
+INFO:app.request:request_completed request_id=20d7fb1d5298 method=POST path=/todos/ status=503 duration_ms=22.26
+INFO:app.request:request_completed request_id=b371aa4cfe0e method=GET path=/ status=307 duration_ms=0.80
