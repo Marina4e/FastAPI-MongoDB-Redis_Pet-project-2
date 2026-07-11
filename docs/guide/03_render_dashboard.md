@@ -1,49 +1,34 @@
-# Render: public dashboard only
+# Render: public dashboard with minimum friction
 
 ## Goal
 
-Deploy the project so the public Render URL opens the dashboard immediately, without exposing local-only infrastructure links by default.
+Deploy the project so the public Render URL opens the dashboard immediately and the first review flow works without extra local setup.
 
-## Public behavior
+## What the current `render.yaml` already contains
 
-The web service root URL:
+This repository already includes a Blueprint file named `render.yaml`.
 
-```text
-/
-```
+It defines:
 
-redirects to:
+- one public web service for the dashboard: `fastapi-portfolio-dashboard`
+- one web service for Flower: `fastapi-portfolio-flower`
+- one Celery worker: `fastapi-portfolio-celery`
+- one RabbitMQ consumer worker: `fastapi-portfolio-rabbit-consumer`
+- one shared environment group: `fastapi-portfolio-shared`
 
-```text
-/dashboard
-```
-
-This is the URL you can show to a teacher or reviewer.
-
-## Deploy steps
+## Easiest deployment path
 
 ### 1. Push the repository
 
 ```powershell
 git add .
-git commit -m "Prepare dashboard deployment"
+git commit -m "Prepare Render deployment"
 git push
 ```
 
-### 2. Create the Render services
+### 2. Prepare the minimum required external URLs
 
-Use the repository `render.yaml`.
-
-It defines:
-
-- one public web service for the dashboard: `fastapi-portfolio-dashboard`
-- one optional public web service for Flower
-- one worker for Celery
-- one worker for RabbitMQ consumer
-
-### 3. Fill required environment variables
-
-Required:
+This project does not create MongoDB, Redis, or RabbitMQ for you inside `render.yaml`, so prepare these values first:
 
 ```text
 MONGO_URL
@@ -53,7 +38,87 @@ CELERY_BROKER_URL
 CELERY_RESULT_BACKEND
 ```
 
-Optional for image persistence:
+### 3. Open Render Dashboard
+
+Go to [Render Dashboard](https://dashboard.render.com/).
+
+### 4. Create a Blueprint
+
+In Render:
+
+1. Click `New`
+2. Click `Blueprint`
+3. Connect your GitHub repository
+4. Select branch `main`
+5. Confirm that `Blueprint Path` points to `render.yaml`
+
+### 5. Review the resources Render will create
+
+Render should show the services listed in `render.yaml`.
+
+For the first deploy, do not change the service names.
+
+### 6. Fill the environment variables
+
+In the shared group `fastapi-portfolio-shared`, fill these values:
+
+```text
+MONGO_URL
+REDIS_URL
+RABBITMQ_URL
+CELERY_BROKER_URL
+CELERY_RESULT_BACKEND
+```
+
+### 7. Keep the first deploy simple
+
+If you want only the dashboard visible to a reviewer, leave these empty:
+
+```text
+FLOWER_UI_URL=
+RABBITMQ_UI_URL=
+MONGO_EXPRESS_URL=
+```
+
+The dashboard will hide those buttons automatically.
+
+### 8. Deploy the Blueprint
+
+Click `Deploy Blueprint` and wait until:
+
+- dashboard web service becomes `Live`
+- worker services become `Started`
+
+### 9. Open the public URL
+
+Share the dashboard service URL:
+
+```text
+https://<your-fastapi-portfolio-dashboard>.onrender.com/
+```
+
+The root URL redirects to:
+
+```text
+/dashboard
+```
+
+## Simplest first check after deploy
+
+1. Open `/health`
+2. Open `/dashboard`
+3. Create one task
+4. Send one RabbitMQ message
+5. Send one `small image` task
+6. Click `Check status`
+
+If these steps work, the main reviewer flow is ready.
+
+## Add Cloudinary only as a second step
+
+For the very first deploy, you can leave image storage local.
+
+If you need uploaded and processed images to survive redeploys, add:
 
 ```text
 OBJECT_STORAGE_MODE=cloudinary
@@ -61,44 +126,14 @@ CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
 CLOUDINARY_FOLDER=fastapi-portfolio
 ```
 
-## Keep only dashboard public
+Then redeploy and verify that image history contains:
 
-If you want the public dashboard without infrastructure buttons, set:
+- `storage_provider = cloudinary`
+- `storage_url` with `https://res.cloudinary.com/...`
 
-```text
-RABBITMQ_UI_URL=
-MONGO_EXPRESS_URL=
-FLOWER_UI_URL=
-```
+## Practical advice
 
-In that case the dashboard hides those buttons automatically.
-
-## If you want Flower visible too
-
-Deploy the Flower web service from `render.yaml` and put its public URL into:
-
-```text
-FLOWER_UI_URL=https://<your-flower-service>.onrender.com
-```
-
-## Cloudinary check
-
-After deploy:
-
-1. Open the dashboard
-2. Upload an image
-3. Run a small or large image task
-4. Wait for `SUCCESS`
-5. Open image history
-6. Confirm that `storage_provider` is `cloudinary`
-7. Open the storage link
-
-## Final public URL
-
-Share this:
-
-```text
-https://<your-fastapi-portfolio-dashboard>.onrender.com/
-```
-
-It opens the dashboard directly.
+- First deploy the project with only the required secret URLs.
+- Do not make infrastructure pages public until the dashboard flow works.
+- Add Cloudinary only after the basic deploy is green.
+- If the first deploy fails, open Render logs for the web service and the Celery worker first.

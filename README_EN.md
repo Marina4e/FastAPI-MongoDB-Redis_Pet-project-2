@@ -103,33 +103,65 @@ http://127.0.0.1:8000/dashboard
 
 For local review, `.env.example` is enough. On `Render`, the root URL opens the dashboard. If you need persistent image storage after redeploy, configure `OBJECT_STORAGE_MODE=cloudinary`, `CLOUDINARY_URL`, and `CLOUDINARY_FOLDER`.
 
+## Render: minimum friction
+
+1. Push the repository to `GitHub`.
+2. Prepare the 5 external variables this stack requires:
+`MONGO_URL`, `REDIS_URL`, `RABBITMQ_URL`, `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`.
+3. If you want uploaded and processed images to survive redeploys, also prepare:
+`OBJECT_STORAGE_MODE=cloudinary`, `CLOUDINARY_URL`, `CLOUDINARY_FOLDER`.
+4. Open `Render Dashboard` → `New` → `Blueprint`.
+5. Connect the GitHub repository and select the `main` branch.
+6. Confirm that `Blueprint Path` points to `render.yaml`.
+7. Render will show the resources defined in the file: dashboard web service, Flower web service, Celery worker, and RabbitMQ consumer.
+8. Fill the secret environment variables in the `fastapi-portfolio-shared` environment group.
+9. If you want only the dashboard to be public, leave `FLOWER_UI_URL`, `RABBITMQ_UI_URL`, and `MONGO_EXPRESS_URL` empty.
+10. Click `Deploy Blueprint` and wait for `Live` on the web service and `Started` on the workers.
+11. Open the public URL of the dashboard service. The root URL automatically redirects to `/dashboard`.
+12. After deploy, verify:
+`/health`, one created task, `Send to RabbitMQ`, `Send small image`, `Check status`.
+
+The easiest first deploy is to keep infrastructure buttons hidden and skip Cloudinary until the base flow works. After that, add `CLOUDINARY_URL` as a second step.
+
+More detail: [docs/guide/03_render_dashboard.md](docs/guide/03_render_dashboard.md)
+
 ## Screenshots
 
-<p align="center">
-  <img src="docs/images/dashboard-preview.png" width="32%" alt="Dashboard preview" />
-  <img src="docs/images/review-dashboard-top.png" width="32%" alt="Dashboard top area" />
-  <img src="docs/images/review-task-cards.png" width="32%" alt="Task cards in dashboard" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/dashboard-preview.png" width="250" alt="Dashboard preview" /><br><sub>Dashboard: project entry point</sub></td>
+    <td align="center"><img src="docs/images/review-dashboard-top.png" width="250" alt="Dashboard top area" /><br><sub>Top links to service pages</sub></td>
+    <td align="center"><img src="docs/images/review-task-cards.png" width="250" alt="Task cards in dashboard" /><br><sub>Task cards with create/edit/delete actions</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/images/review-image-panel.png" width="32%" alt="Image panel before upload" />
-  <img src="docs/images/review-uploaded-image.png" width="32%" alt="Uploaded image response" />
-  <img src="docs/images/review-image-preview.png" width="32%" alt="Selected image preview" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/review-image-panel.png" width="250" alt="Image panel before upload" /><br><sub>Image panel before upload</sub></td>
+    <td align="center"><img src="docs/images/review-uploaded-image.png" width="250" alt="Uploaded image response" /><br><sub>Response after uploading a new image</sub></td>
+    <td align="center"><img src="docs/images/review-image-preview.png" width="250" alt="Selected image preview" /><br><sub>Selected image before queue submission</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/images/review-image-pending.png" width="32%" alt="Pending image task" />
-  <img src="docs/images/review-image-history.png" width="32%" alt="Image history cards" />
-  <img src="docs/images/review-image-success.png" width="32%" alt="Successful processed image" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/review-image-pending.png" width="250" alt="Pending image task" /><br><sub>Small image task in pending state</sub></td>
+    <td align="center"><img src="docs/images/review-image-history.png" width="250" alt="Image history cards" /><br><sub>Image history records from MongoDB</sub></td>
+    <td align="center"><img src="docs/images/review-image-success.png" width="250" alt="Successful processed image" /><br><sub>Processed image shown in the UI</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/images/swagger-root.png" width="32%" alt="Swagger root" />
-  <img src="docs/images/swagger-post.png" width="32%" alt="Swagger create task" />
-  <img src="docs/images/swagger-get-all.png" width="32%" alt="Swagger get all tasks" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/swagger-root.png" width="250" alt="Swagger root" /><br><sub>Swagger: base routes</sub></td>
+    <td align="center"><img src="docs/images/swagger-post.png" width="250" alt="Swagger create task" /><br><sub>Swagger: create a task</sub></td>
+    <td align="center"><img src="docs/images/swagger-get-all.png" width="250" alt="Swagger get all tasks" /><br><sub>Swagger: list tasks</sub></td>
+  </tr>
+</table>
 
-<p align="center">
-  <img src="docs/images/swagger-delete.png" width="48%" alt="Swagger delete task" />
-  <img src="docs/images/atlas-data-explorer.png" width="48%" alt="MongoDB Atlas Data Explorer" />
-</p>
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/swagger-delete.png" width="250" alt="Swagger delete task" /><br><sub>Swagger: delete a task</sub></td>
+    <td align="center"><img src="docs/images/atlas-data-explorer.png" width="250" alt="MongoDB Atlas Data Explorer" /><br><sub>MongoDB Atlas Data Explorer</sub></td>
+  </tr>
+</table>
