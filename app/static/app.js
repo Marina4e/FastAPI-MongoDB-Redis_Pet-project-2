@@ -288,6 +288,15 @@ function useGalleryImage(pathId) {
   setImagePreview("selectedImagePreview", image.preview_url);
 }
 
+function activateUploadedImage(imagePath, previewUrl) {
+  document.getElementById("sampleImageSelect").value = imagePath;
+  document.getElementById("smallImagePath").value = imagePath;
+  document.getElementById("largeImagePath").value = imagePath;
+  document.getElementById("imageTaskId").value = "";
+  setImagePreview("selectedImagePreview", previewUrl);
+  setImagePreview("processedImagePreview", null);
+}
+
 async function loadGalleryImages(selectedPath = "") {
   const select = document.getElementById("sampleImageSelect");
   select.textContent = "";
@@ -435,8 +444,8 @@ async function uploadImage() {
 
   showJson("uploadResult", data);
   await loadGalleryImages(data.image_path);
-  setImagePreview("selectedImagePreview", data.preview_url);
-  showToast("Photo uploaded.");
+  activateUploadedImage(data.image_path, data.preview_url);
+  showToast("Photo uploaded and selected for both queues.");
 }
 
 async function sendImageTask(pathId, processingMode) {

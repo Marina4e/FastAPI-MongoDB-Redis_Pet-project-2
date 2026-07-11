@@ -99,6 +99,54 @@ def test_upload_image_endpoint_saves_file(monkeypatch, tmp_path, client):
     assert (service.settings.media_root / payload["image_path"]).is_file()
 
 
+def test_uploaded_image_path_can_be_processed_immediately(
+    monkeypatch, tmp_path, client
+):
+    service = build_temp_storage_service(tmp_path)
+    monkeypatch.setattr(image_routes, "storage_service", service)
+
+    image_buffer = BytesIO()
+    Image.new("RGB", (64, 64), color=(30, 60, 180)).save(image_buffer, format="PNG")
+    image_buffer.seek(0)
+
+    upload_response = client.post(
+        "/images/upload/",
+        files={"file": ("fresh-upload.png", image_buffer, "image/png")},
+    )
+
+    uploaded_path = upload_response.json()["image_path"]
+    published = {}
+
+    class FakeResult:
+        id = "uploaded-task-id"
+
+    class FakeTask:
+        @staticmethod
+        def apply_async(args, queue, retry):
+            published["args"] = args
+            published["queue"] = queue
+            published["retry"] = retry
+            return FakeResult()
+
+    async def fake_create_image_job(document):
+        published["history"] = document
+
+    monkeypatch.setattr(image_routes, "_load_celery_tasks", lambda: (FakeTask(), FakeTask()))
+    monkeypatch.setattr(image_routes, "create_image_job", fake_create_image_job)
+
+    response = client.post(
+        "/images/process/",
+        json={"image_path": uploaded_path, "processing_mode": "small"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["image_path"] == uploaded_path
+    assert published["args"] == [str(service.settings.media_root / uploaded_path)]
+    assert published["queue"] == SMALL_IMAGE_QUEUE
+    assert published["retry"] is False
+    assert published["history"]["source_path"] == uploaded_path
+
+
 def test_upload_image_endpoint_rejects_non_image(monkeypatch, tmp_path, client):
     service = build_temp_storage_service(tmp_path)
     monkeypatch.setattr(image_routes, "storage_service", service)

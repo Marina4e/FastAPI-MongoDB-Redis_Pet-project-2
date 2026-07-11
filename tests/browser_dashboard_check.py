@@ -7,12 +7,17 @@
 
 from __future__ import annotations
 
+import re
 import time
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
 
 DASHBOARD_URL = "http://127.0.0.1:8000/dashboard"
+UPLOAD_FIXTURE = (
+    Path(__file__).resolve().parents[1] / "media" / "samples" / "small_square.jpg"
+)
 
 
 def get_sample_option_value(page, file_name: str) -> str:
@@ -48,7 +53,7 @@ def wait_for_image_task_success(page, task_id: str, timeout_seconds: int = 30) -
 
         if result.get("task_id") == task_id and result.get("state") == "SUCCESS":
             page.locator("#imageTaskId").fill(task_id)
-            page.get_by_role("button", name="Перевірити статус").click()
+            page.locator("#checkImageTask").click()
             return result
 
         time.sleep(1)
@@ -63,37 +68,40 @@ def main() -> None:
 
         page.goto(DASHBOARD_URL)
 
-        expect(page.get_by_role("heading", name="Панель керування проєктом FastAPI")).to_be_visible()
-        expect(page.get_by_role("button", name="Створити завдання")).to_be_visible()
-        expect(page.get_by_role("button", name="Надіслати в RabbitMQ")).to_be_visible()
-        expect(page.get_by_role("button", name="Надіслати мале зображення")).to_be_visible()
-        expect(page.get_by_role("button", name="Надіслати велике зображення")).to_be_visible()
+        expect(page.get_by_role("heading", name="Панель керування FastAPI проєктом")).to_be_visible()
+        expect(page.locator("#todoSubmitButton")).to_be_visible()
+        expect(page.locator("#rabbitForm button[type='submit']")).to_be_visible()
+        expect(page.locator("#smallImageForm button[type='submit']")).to_be_visible()
+        expect(page.locator("#largeImageForm button[type='submit']")).to_be_visible()
 
         page.locator("#todoTitle").fill("Перевірка dashboard через Playwright")
         page.locator("#todoDescription").fill("Створено браузерною автоматизацією")
-        page.get_by_role("button", name="Створити завдання").click()
+        page.locator("#todoSubmitButton").click()
         expect(page.locator("#todoList")).to_contain_text("Перевірка dashboard через Playwright")
 
         page.locator("#rabbitTask").fill("Перевірка RabbitMQ через Playwright")
-        page.get_by_role("button", name="Надіслати в RabbitMQ").click()
+        page.locator("#rabbitForm button[type='submit']").click()
         expect(page.locator("#rabbitResult")).to_contain_text("Завдання надіслано")
 
-        page.locator("#sampleImageSelect").select_option(
-            value=get_sample_option_value(page, "small_landscape.jpg")
-        )
-        page.get_by_role("button", name="Використати для малого").click()
-        page.get_by_role("button", name="Надіслати мале зображення").click()
+        page.locator("#uploadImageInput").set_input_files(str(UPLOAD_FIXTURE))
+        page.locator("#uploadImageButton").click()
+        expect(page.locator("#uploadResult")).to_contain_text("uploads/")
+        expect(page.locator("#smallImagePath")).to_have_value(re.compile(r"^uploads/"))
+        expect(page.locator("#largeImagePath")).to_have_value(re.compile(r"^uploads/"))
+
+        page.locator("#smallImageForm button[type='submit']").click()
         small_task_id = wait_for_task_id(page)
         small_result = wait_for_image_task_success(page, small_task_id)
         assert small_result["result"]["type"] == "small"
+        assert small_result["result"]["source"].startswith("uploads/")
         expect(page.locator("#processedImagePreview")).to_be_visible()
 
         page.locator("#sampleImageSelect").select_option(
             value=get_sample_option_value(page, "large_banner.jpg")
         )
-        page.get_by_role("button", name="Використати для великого").click()
+        page.locator("#useSampleForLarge").click()
         page.locator("#largeWatermarkText").fill("Playwright MiBrend 2026")
-        page.get_by_role("button", name="Надіслати велике зображення").click()
+        page.locator("#largeImageForm button[type='submit']").click()
         large_task_id = wait_for_task_id(page, previous_task_id=small_task_id)
         large_result = wait_for_image_task_success(page, large_task_id)
         assert large_result["result"]["type"] == "large"
