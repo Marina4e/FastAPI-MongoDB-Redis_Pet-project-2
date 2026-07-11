@@ -11,11 +11,6 @@ router = APIRouter()
 async def send_task(payload: RabbitMQTaskCreate):
     try:
         await run_in_threadpool(publish_message, payload.task)
-    except RuntimeError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail=f"RabbitMQ недоступний: {exc}",
-        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=503,

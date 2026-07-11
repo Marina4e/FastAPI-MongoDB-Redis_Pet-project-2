@@ -4,3 +4,7 @@ __pycache__/
 .env
 .pytest_cache/
 .ruff_cache/
+media/uploads/
+media/processed/
+uvicorn-demo.out.log
+uvicorn-demo.err.log

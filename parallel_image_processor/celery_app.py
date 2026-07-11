@@ -1,6 +1,7 @@
 from celery import Celery
 
 from parallel_image_processor.settings import (
+    BROKER_CONNECTION_TIMEOUT,
     BROKER_URL,
     CELERY_ACCEPT_CONTENT,
     CELERY_RESULT_BACKEND,
@@ -23,6 +24,8 @@ celery_app.conf.update(
     task_serializer=CELERY_TASK_SERIALIZER,
     result_serializer=CELERY_RESULT_SERIALIZER,
     timezone=CELERY_TIMEZONE,
+    broker_connection_timeout=BROKER_CONNECTION_TIMEOUT,
+    task_publish_retry=False,
     task_routes={
         "parallel_image_processor.tasks.process_small_image": {
             "queue": SMALL_IMAGE_QUEUE,
@@ -35,4 +38,3 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
     task_track_started=True,
 )
-

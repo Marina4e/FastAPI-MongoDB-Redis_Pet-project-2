@@ -2,13 +2,17 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from parallel_image_processor.settings import PROCESSED_DIR
+from parallel_image_processor.settings import MEDIA_ROOT, PROCESSED_DIR
 
 
 def _prepare_output_path(image_path: str, suffix: str) -> Path:
     source = Path(image_path)
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     return PROCESSED_DIR / f"{source.stem}_{suffix}{source.suffix}"
+
+
+def to_storage_path(path: str | Path) -> str:
+    return Path(path).resolve().relative_to(MEDIA_ROOT.resolve()).as_posix()
 
 
 def resize_image(image_path: str, size: tuple[int, int] = (200, 200)) -> str:

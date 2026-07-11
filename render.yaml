@@ -1,0 +1,86 @@
+services:
+  - type: web
+    name: fastapi-portfolio-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: fastapi-portfolio-shared
+
+  - type: web
+    name: fastapi-portfolio-flower
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: celery -A parallel_image_processor.celery_app flower --port=$PORT
+    envVars:
+      - fromGroup: fastapi-portfolio-shared
+
+  - type: worker
+    name: fastapi-portfolio-celery
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: celery -A parallel_image_processor.celery_app worker --loglevel=info --queues=small_images,large_images
+    envVars:
+      - fromGroup: fastapi-portfolio-shared
+
+  - type: worker
+    name: fastapi-portfolio-rabbit-consumer
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: python -m consumer.worker
+    envVars:
+      - fromGroup: fastapi-portfolio-shared
+
+envVarGroups:
+  - name: fastapi-portfolio-shared
+    envVars:
+      - key: MONGO_URL
+        sync: false
+      - key: DATABASE_NAME
+        value: todo_db
+      - key: REDIS_URL
+        sync: false
+      - key: CACHE_TTL_SECONDS
+        value: "600"
+      - key: RABBITMQ_URL
+        sync: false
+      - key: RABBITMQ_QUEUE
+        value: task_queue
+      - key: RABBITMQ_RESULTS_COLLECTION
+        value: task_results
+      - key: CELERY_BROKER_URL
+        sync: false
+      - key: CELERY_RESULT_BACKEND
+        sync: false
+      - key: SMALL_IMAGE_QUEUE
+        value: small_images
+      - key: LARGE_IMAGE_QUEUE
+        value: large_images
+      - key: SMALL_IMAGE_MAX_KB
+        value: "1024"
+      - key: IMAGE_PROCESSOR_MEDIA_ROOT
+        value: /app/media
+      - key: IMAGE_WATERMARK_TEXT
+        value: MiBrend 2026
+      - key: BROKER_CONNECTION_TIMEOUT
+        value: "2"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "10"
+      - key: IMAGE_JOBS_COLLECTION
+        value: image_jobs
+      - key: OBJECT_STORAGE_MODE
+        value: local
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: fastapi-portfolio
+      - key: FLOWER_UI_URL
+        sync: false
+      - key: RABBITMQ_UI_URL
+        sync: false
+      - key: MONGO_EXPRESS_URL
+        sync: false

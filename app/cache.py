@@ -1,18 +1,18 @@
 import json
-import os
-from pathlib import Path
 
-from dotenv import load_dotenv
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+from app.config import get_settings
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
-CACHE_TTL_SECONDS = int(os.getenv("CACHE_TTL_SECONDS", "60"))
+settings = get_settings()
 
-redis_client = Redis.from_url(REDIS_URL, decode_responses=True)
+redis_client = Redis.from_url(
+    settings.redis_url,
+    decode_responses=True,
+    socket_connect_timeout=2,
+    socket_timeout=2,
+)
 
 
 def get_todo_cache_key(task_id: str) -> str:
@@ -30,7 +30,7 @@ async def set_cached_todo(task_id: str, todo: dict) -> None:
     await redis_client.set(
         get_todo_cache_key(task_id),
         json.dumps(todo),
-        ex=CACHE_TTL_SECONDS,
+        ex=settings.cache_ttl_seconds,
     )
 
 
@@ -41,5 +41,5 @@ async def delete_cached_todo(task_id: str) -> None:
 async def ping_redis() -> bool:
     try:
         return bool(await redis_client.ping())
-    except RedisError:
+    except (RedisError, RuntimeError, OSError, AttributeError):
         return False

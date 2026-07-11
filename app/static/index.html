@@ -3,46 +3,106 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>FastAPI Mongo Redis RabbitMQ Celery</title>
+    <title>FastAPI Portfolio Dashboard</title>
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+    <div id="toastStack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
     <main class="shell">
       <header class="topbar">
         <div>
-          <h1>Панель керування проєктом FastAPI</h1>
-          <p>Список завдань, RabbitMQ, Celery та обробка зображень</p>
+          <span class="tag">Portfolio demo</span>
+          <h1>Панель керування FastAPI проєктом</h1>
+          <p>
+            Один dashboard для CRUD, RabbitMQ, Celery, MongoDB browser та
+            обробки зображень без ручного JSON у Swagger.
+          </p>
         </div>
-        <button id="refreshTodos" type="button">Оновити список</button>
+        <div class="hero-links">
+          <a class="ghost-link" href="/docs" target="_blank" rel="noreferrer">Swagger</a>
+          <a class="ghost-link" href="/health" target="_blank" rel="noreferrer">Health</a>
+          <a class="ghost-link" href="/metrics" target="_blank" rel="noreferrer">Metrics</a>
+          <a class="ghost-link" href="/links/flower" target="_blank" rel="noreferrer">Flower</a>
+          <a class="ghost-link" href="/links/rabbitmq" target="_blank" rel="noreferrer">RabbitMQ UI</a>
+          <a class="ghost-link" href="/links/database" target="_blank" rel="noreferrer">Mongo Browser</a>
+          <button id="refreshTodos" type="button">Оновити список</button>
+        </div>
       </header>
 
       <section class="grid">
         <article class="panel">
-          <h2>Завдання MongoDB</h2>
+          <div class="panel-head">
+            <div>
+              <h2>Завдання MongoDB</h2>
+              <p class="panel-note">
+                Пошук, фільтрація, редагування, повернення в роботу та явні
+                повідомлення про збереження задачі в базі.
+              </p>
+            </div>
+            <span class="chip">MongoDB + Redis</span>
+          </div>
+
+          <div class="toolbar">
+            <label>
+              Пошук
+              <input id="todoSearch" placeholder="Пошук за назвою або описом" />
+            </label>
+            <label>
+              Статус
+              <select id="todoStatusFilter">
+                <option value="all">Усі</option>
+                <option value="active">В роботі</option>
+                <option value="completed">Виконані</option>
+              </select>
+            </label>
+            <button id="clearTodoFilters" type="button" class="secondary">Скинути</button>
+          </div>
+
+          <div id="todoFormState" class="form-state">Створення нового завдання.</div>
+
           <form id="todoForm" class="form">
+            <input id="todoEditingId" type="hidden" />
             <label>
               Назва
-              <input id="todoTitle" required placeholder="Вивчити Celery" />
+              <input id="todoTitle" required placeholder="Підготувати pet-проєкт до співбесіди" />
             </label>
             <label>
               Опис
-              <textarea id="todoDescription" rows="3" placeholder="Коротка нотатка"></textarea>
+              <textarea
+                id="todoDescription"
+                rows="3"
+                placeholder="Наприклад: написати README, перевірити деплой, додати smoke test"
+              ></textarea>
             </label>
             <label class="check">
               <input id="todoCompleted" type="checkbox" />
               Виконано
             </label>
-            <button type="submit">Створити завдання</button>
+            <div class="action-row">
+              <button id="todoSubmitButton" type="submit">Створити завдання</button>
+              <button id="cancelTodoEdit" type="button" class="secondary hidden">Скасувати редагування</button>
+            </div>
           </form>
           <div id="todoList" class="list"></div>
         </article>
 
         <article class="panel">
-          <h2>Текстове завдання RabbitMQ</h2>
+          <div class="panel-head">
+            <div>
+              <h2>Текстове завдання RabbitMQ</h2>
+              <p class="panel-note">
+                Можна відправити задачу в чергу та одразу відкрити management UI
+                RabbitMQ у сусідній вкладці.
+              </p>
+            </div>
+            <span class="chip">Producer / Consumer</span>
+          </div>
+
           <form id="rabbitForm" class="form">
             <label>
               Текст завдання
-              <input id="rabbitTask" required value="Привіт, RabbitMQ!" />
+              <input id="rabbitTask" required value="Перевірити RabbitMQ consumer" />
             </label>
             <button type="submit">Надіслати в RabbitMQ</button>
           </form>
@@ -50,14 +110,34 @@
         </article>
 
         <article class="panel wide">
-          <h2>Обробка зображень Celery</h2>
+          <div class="panel-head">
+            <div>
+              <h2>Обробка зображень Celery</h2>
+              <p class="panel-note">
+                Нове фото з комп'ютера потрібно спочатку завантажити на сервер.
+                Після обробки історія задачі зберігається в MongoDB, а результат
+                можна відкрити через dashboard.
+              </p>
+            </div>
+            <span class="chip">Celery + Pillow</span>
+          </div>
+
+          <div class="upload-card">
+            <label>
+              Завантажити нове фото
+              <input id="uploadImageInput" type="file" accept="image/png,image/jpeg,image/webp" />
+            </label>
+            <button id="uploadImageButton" type="button">Завантажити фото</button>
+          </div>
+          <pre id="uploadResult" class="result compact">Файл ще не завантажувався.</pre>
+
           <div class="sample-row">
             <label>
-              Тестове зображення
+              Доступні зображення
               <select id="sampleImageSelect"></select>
             </label>
-            <button id="useSampleForSmall" type="button">Використати для малого</button>
-            <button id="useSampleForLarge" type="button">Використати для великого</button>
+            <button id="useSampleForSmall" type="button">У small queue</button>
+            <button id="useSampleForLarge" type="button">У large queue</button>
           </div>
 
           <div class="image-grid">
@@ -65,12 +145,11 @@
               <h3>Мале зображення</h3>
               <label>
                 Шлях до зображення
-                <input id="smallImagePath" value="media/samples/small_landscape.jpg" />
+                <input id="smallImagePath" value="samples/small_landscape.jpg" />
               </label>
-              <label>
-                Розмір у КБ
-                <input id="smallImageSize" type="number" value="100" min="1" />
-              </label>
+              <p class="hint">
+                Швидке зменшення розміру та коротка демонстрація обробки.
+              </p>
               <button type="submit">Надіслати мале зображення</button>
             </form>
 
@@ -78,16 +157,15 @@
               <h3>Велике зображення</h3>
               <label>
                 Шлях до зображення
-                <input id="largeImagePath" value="media/samples/large_banner.jpg" />
-              </label>
-              <label>
-                Розмір у КБ
-                <input id="largeImageSize" type="number" value="2048" min="1" />
+                <input id="largeImagePath" value="samples/large_banner.jpg" />
               </label>
               <label>
                 Текст водяного знака
                 <input id="largeWatermarkText" value="MiBrend 2026" />
               </label>
+              <p class="hint">
+                Ця кнопка відправляє задачу в окрему чергу з водяним знаком.
+              </p>
               <button type="submit">Надіслати велике зображення</button>
             </form>
           </div>
@@ -111,6 +189,17 @@
             <button id="checkImageTask" type="button">Перевірити статус</button>
           </div>
           <pre id="imageResult" class="result">Завдання для зображення ще не надсилалось.</pre>
+
+          <div class="history-head">
+            <div>
+              <h3>Історія обробки зображень</h3>
+              <p class="hint">
+                Останні задачі з MongoDB: видно стан, час, сховище та результат.
+              </p>
+            </div>
+            <button id="refreshImageHistory" type="button" class="secondary">Оновити історію</button>
+          </div>
+          <div id="imageHistoryList" class="history-list"></div>
         </article>
       </section>
     </main>

@@ -3,15 +3,21 @@ services:
     build: .
     container_name: fastapi-app
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      MONGO_URL: mongodb://mongo:27017/todo_db
+      DATABASE_NAME: todo_db
       REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SECONDS: 600
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_QUEUE: task_queue
+      RABBITMQ_RESULTS_COLLECTION: task_results
       CELERY_BROKER_URL: pyamqp://guest:guest@rabbitmq//
       CELERY_RESULT_BACKEND: rpc://
       IMAGE_PROCESSOR_MEDIA_ROOT: /app/media
-      IMAGE_WATERMARK_TEXT: ${IMAGE_WATERMARK_TEXT:-MiBrend 2026}
+      IMAGE_WATERMARK_TEXT: MiBrend 2026
+      FLOWER_UI_URL: http://127.0.0.1:5555
+      RABBITMQ_UI_URL: http://127.0.0.1:15672
+      MONGO_EXPRESS_URL: http://127.0.0.1:8081/db/todo_db/todos
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
@@ -22,6 +28,8 @@ services:
       - ./producer:/app/producer
       - ./media:/app/media
     depends_on:
+      mongo:
+        condition: service_healthy
       redis:
         condition: service_healthy
       rabbitmq:
@@ -31,17 +39,18 @@ services:
     build: .
     container_name: celery-image-worker
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      MONGO_URL: mongodb://mongo:27017/todo_db
+      DATABASE_NAME: todo_db
       REDIS_URL: redis://redis:6379/0
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
       CELERY_BROKER_URL: pyamqp://guest:guest@rabbitmq//
       CELERY_RESULT_BACKEND: rpc://
       IMAGE_PROCESSOR_MEDIA_ROOT: /app/media
-      IMAGE_WATERMARK_TEXT: ${IMAGE_WATERMARK_TEXT:-MiBrend 2026}
+      IMAGE_WATERMARK_TEXT: MiBrend 2026
     command: celery -A parallel_image_processor.celery_app worker --loglevel=info --queues=small_images,large_images
     volumes:
+      - ./app:/app/app
       - ./parallel_image_processor:/app/parallel_image_processor
       - ./media:/app/media
     depends_on:
@@ -52,8 +61,6 @@ services:
     build: .
     container_name: flower-monitor
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       CELERY_BROKER_URL: pyamqp://guest:guest@rabbitmq//
       CELERY_RESULT_BACKEND: rpc://
@@ -70,16 +77,35 @@ services:
     build: .
     container_name: rabbitmq-task-consumer
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
+      MONGO_URL: mongodb://mongo:27017/todo_db
+      DATABASE_NAME: todo_db
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RABBITMQ_QUEUE: task_queue
+      RABBITMQ_RESULTS_COLLECTION: task_results
     command: python -m consumer.worker
     volumes:
+      - ./app:/app/app
       - ./consumer:/app/consumer
     depends_on:
+      mongo:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
+
+  mongo:
+    image: mongo:7
+    container_name: mongo-db
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:7
@@ -95,6 +121,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    container_name: mongo-express-browser
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_BASICAUTH: "false"
+      ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+    ports:
+      - "8081:8081"
+    depends_on:
+      mongo:
+        condition: service_healthy
 
   rabbitmq:
     image: rabbitmq:3-management
@@ -112,5 +151,6 @@ services:
       retries: 10
 
 volumes:
+  mongo_data:
   redis_data:
   rabbitmq_data:

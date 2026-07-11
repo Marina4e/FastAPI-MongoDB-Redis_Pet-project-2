@@ -1,13 +1,12 @@
-import os
-from pathlib import Path
+import logging
 
-from dotenv import load_dotenv
+from app.config import get_settings
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+settings = get_settings()
+logger = logging.getLogger(__name__)
 
-RABBITMQ_URL = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
-RABBITMQ_QUEUE = os.getenv("RABBITMQ_QUEUE", "task_queue")
+RABBITMQ_URL = settings.rabbitmq_url
+RABBITMQ_QUEUE = settings.rabbitmq_queue
 
 
 def get_rabbitmq_queue_name() -> str:
@@ -22,7 +21,27 @@ def get_connection_parameters():
             "Пакет 'pika' не встановлено. Запустіть 'pip install -r requirements.txt'."
         ) from exc
 
-    return pika.URLParameters(RABBITMQ_URL)
+    parameters = pika.URLParameters(RABBITMQ_URL)
+    parameters.socket_timeout = settings.broker_connection_timeout
+    parameters.blocked_connection_timeout = settings.broker_connection_timeout
+    parameters.stack_timeout = settings.broker_connection_timeout
+    parameters.connection_attempts = 1
+    parameters.retry_delay = 0
+    return parameters
+
+
+def check_rabbitmq_connection() -> bool:
+    try:
+        import pika
+    except ModuleNotFoundError:
+        return False
+
+    try:
+        connection = pika.BlockingConnection(get_connection_parameters())
+        connection.close()
+        return True
+    except Exception:
+        return False
 
 
 def publish_message(message: str) -> None:
@@ -43,10 +62,8 @@ def publish_message(message: str) -> None:
             exchange="",
             routing_key=RABBITMQ_QUEUE,
             body=message.encode("utf-8"),
-            properties=pika.BasicProperties(
-                delivery_mode=2,
-            ),
+            properties=pika.BasicProperties(delivery_mode=2),
         )
-        print(f"[x] Надіслано завдання в RabbitMQ: {message}")
+        logger.info("rabbitmq_task_published queue=%s task=%s", RABBITMQ_QUEUE, message)
     finally:
         connection.close()
