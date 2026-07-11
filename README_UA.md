@@ -103,6 +103,8 @@ http://127.0.0.1:8000/dashboard
 
 Для локальної перевірки достатньо `.env.example`. Для `Render` кореневий URL відкриває dashboard. Якщо потрібне постійне збереження фото після redeploy, потрібно окремо задати `OBJECT_STORAGE_MODE=cloudinary`, `CLOUDINARY_URL` і `CLOUDINARY_FOLDER`.
 
+Якщо `Render` не підходить, безкоштовний найближчий варіант для цього стеку: [docs/guide/04_northflank_free.md](docs/guide/04_northflank_free.md)
+
 ## Render: мінімум ускладнень
 
 1. Запушіть репозиторій на `GitHub`.

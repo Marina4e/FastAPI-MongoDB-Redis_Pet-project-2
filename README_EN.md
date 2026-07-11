@@ -103,6 +103,8 @@ http://127.0.0.1:8000/dashboard
 
 For local review, `.env.example` is enough. On `Render`, the root URL opens the dashboard. If you need persistent image storage after redeploy, configure `OBJECT_STORAGE_MODE=cloudinary`, `CLOUDINARY_URL`, and `CLOUDINARY_FOLDER`.
 
+If `Render` is not working for you, the closest free alternative for this stack is: [docs/guide/04_northflank_free.md](docs/guide/04_northflank_free.md)
+
 ## Render: minimum friction
 
 1. Push the repository to `GitHub`.
