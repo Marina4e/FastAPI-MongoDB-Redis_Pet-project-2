@@ -364,31 +364,31 @@ RabbitMQ не дублює одне повідомлення в обидва в�
 
 На цьому скриншоті видно, що завдання успішно зберігаються в хмарній базі даних `MongoDB Atlas`.
 
-![MongoDB Atlas Data Explorer](docs/images/atlas-data-explorer.png)
+![MongoDB Atlas Data Explorer](https://raw.githubusercontent.com/Marina4e/fast-api-mongodb-redis_pet-project-2/main/docs/images/atlas-data-explorer.png)
 
 #### Swagger: отримання списку всіх завдань
 
 Скриншот демонструє успішний `GET /todos/` і повернення списку записів у форматі JSON.
 
-![Swagger GET all todos](docs/images/swagger-get-all.png)
+![Swagger GET all todos](https://raw.githubusercontent.com/Marina4e/fast-api-mongodb-redis_pet-project-2/main/docs/images/swagger-get-all.png)
 
 #### Swagger: створення нового завдання
 
 Тут показано роботу `POST /todos/`, де нове завдання надсилається в API та зберігається в базі.
 
-![Swagger POST todo](docs/images/swagger-post.png)
+![Swagger POST todo](https://raw.githubusercontent.com/Marina4e/fast-api-mongodb-redis_pet-project-2/main/docs/images/swagger-post.png)
 
 #### Swagger: видалення завдання
 
 Скриншот показує успішну відповідь після `DELETE /todos/{task_id}`.
 
-![Swagger DELETE todo](docs/images/swagger-delete.png)
+![Swagger DELETE todo](https://raw.githubusercontent.com/Marina4e/fast-api-mongodb-redis_pet-project-2/main/docs/images/swagger-delete.png)
 
 #### Swagger: перевірка кореневого маршруту
 
 Це базова перевірка, що API запущене й доступне.
 
-![Swagger root route](docs/images/swagger-root.png)
+![Swagger root route](https://raw.githubusercontent.com/Marina4e/fast-api-mongodb-redis_pet-project-2/main/docs/images/swagger-root.png)
 
 ### Короткий текст для навчальної здачі
 
