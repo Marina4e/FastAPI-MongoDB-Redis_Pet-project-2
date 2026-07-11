@@ -1,4 +1,4 @@
-# FastAPI + MongoDB + Redis + RabbitMQ + Celery Portfolio Project
+# FastAPI Portfolio Dashboard
 
 [![CI](https://github.com/Marina4e/fast-api-mongodb-redis_pet-project-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marina4e/fast-api-mongodb-redis_pet-project-2/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -11,358 +11,125 @@
 ![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=000000)
 ![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?logo=cloudinary&logoColor=white)
 
-Ukrainian version: [README.md](README.md)
+Main README: [README.md](README.md)  
+Ukrainian version: [README_UA.md](README_UA.md)
 
-This is a training backend project that combines:
+This repository is easiest to review as a ready-to-run browser demo. If you are checking the project as a reviewer, use the short flow below.
 
-- CRUD API for tasks;
-- `Redis` caching;
-- `RabbitMQ` message queue;
-- image processing through `Celery`;
-- a local browser dashboard;
-- Swagger for API checks;
-- `Flower`, `RabbitMQ UI`, and `Mongo Browser` for visual service checks.
+## What this project demonstrates
 
-## Fastest start for a user
+- task CRUD with `FastAPI + MongoDB`
+- caching through `Redis`
+- a `RabbitMQ` message queue
+- `Celery` for `small` and `large` image tasks
+- a dashboard that exposes backend features without manual JSON work
+- image processing history stored in `MongoDB`
+- `CI` via `GitHub Actions`
+- readiness for `Render` deployment
 
-For the local demo, you do not need to manually edit `.env` if you run the full Docker stack.
+## Quick review start
 
-1. Start `Docker Desktop`
-2. Run:
+1. Open `Docker Desktop`.
+2. In `VS Code Terminal`, run:
 
 ```powershell
 .\setup_local.ps1
 .\start_demo.ps1
 ```
 
-After that, the main demo window will open:
+3. If the browser does not open automatically, open:
 
 ```text
 http://127.0.0.1:8000/dashboard
 ```
 
-To open all main pages in the browser:
+4. If you want all project pages, run:
 
 ```powershell
 .\open_browser.ps1
 ```
 
-To stop the project:
+5. When you finish the review, stop the stack:
 
 ```powershell
 .\down.ps1
 ```
 
-## What the user will see
-
-### 1. Dashboard
-
-Address:
-
-```text
-http://127.0.0.1:8000/dashboard
-```
-
-How to open it:
-
-- `.\start_demo.ps1`
-- or `.\up.ps1`, then open the address manually
-
-What you can do there:
-
-- create a new task;
-- search tasks;
-- filter tasks by status;
-- edit tasks;
-- mark a task as completed;
-- return a completed task back to work;
-- delete tasks;
-- send a text task to `RabbitMQ`;
-- upload a new image;
-- use demo images from the library;
-- send a small image task;
-- send a large image task with a watermark;
-- check Celery task status;
-- view image processing history.
-
-The top dashboard buttons open:
-
-- `Swagger`
-- `Health`
-- `Metrics`
-- `Flower`
-- `RabbitMQ UI`
-- `Mongo Browser`
-
-### 2. Swagger UI
-
-Address:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-How to open it:
-
-- `.\open_browser.ps1`
-- or manually after `.\up.ps1`
-
-What to check there first:
-
-- `GET /`
-- `POST /todos/`
-- `GET /todos/`
-- `DELETE /todos/{task_id}`
-- `POST /rabbitmq/send-task/`
-- `POST /images/process/`
-
-### 3. API root route
-
-Address:
-
-```text
-http://127.0.0.1:8000/
-```
-
-What you will see there:
-
-- JSON with links to the dashboard, docs, health, metrics, flower, rabbitmq, and database browser
-
-### 4. Health
-
-Address:
-
-```text
-http://127.0.0.1:8000/health
-```
-
-What you will see there:
-
-- `mongodb` status
-- `redis` status
-- `rabbitmq` status
-
-### 5. Flower
-
-Address:
-
-```text
-http://127.0.0.1:5555
-```
-
-What you will see there:
-
-- Celery worker
-- active tasks
-- completed tasks
-
-### 6. RabbitMQ UI
-
-Address:
-
-```text
-http://127.0.0.1:15672
-```
-
-Login and password:
-
-```text
-guest / guest
-```
-
-What you will see there:
-
-- RabbitMQ queues
-- broker status
-
-### 7. Mongo Browser
-
-Address:
-
-```text
-http://127.0.0.1:8081/db/todo_db/todos
-```
-
-What you will see there:
-
-- the local `todos` collection
-- documents created through the dashboard or Swagger
-
-### 8. MongoDB Atlas Data Explorer
-
-This is not a local page, but a cloud check.
-
-How to reach it:
-
-1. Log in to `MongoDB Atlas`
-2. Open your cluster
-3. Click `Browse Collections`
-4. Open the `todo_db` database
-5. Open the `todos` collection
-
-The screenshot below shows that exact scenario.
-
-## Fastest teacher demo scenario
-
-1. Run:
-
-```powershell
-.\setup_local.ps1
-.\start_demo.ps1
-```
-
-2. On the dashboard:
-
-- create a new task;
-- click `Оновити список`;
-- mark the task as completed or delete it;
-- in the RabbitMQ block click `Надіслати в RabbitMQ`;
-- in the Celery block click `У small queue` or `У large queue`;
-- click `Перевірити статус`.
-
-3. If needed, open Swagger:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-4. For an automated technical check, run:
-
-```powershell
-.\smoke_test.ps1
-```
+`setup_local.ps1` automatically creates `.env` from `.env.example`, so no manual local configuration is required for the demo flow.
 
 ## Main commands
 
-### For a user
+| Command | Purpose |
+| --- | --- |
+| `.\setup_local.ps1` | Creates `venv`, installs dependencies, copies `.env.example` to `.env` |
+| `.\start_demo.ps1` | Starts the Docker stack and opens the dashboard |
+| `.\up.ps1` | Starts the stack without opening the browser |
+| `.\open_browser.ps1` | Opens dashboard, Swagger, Health, Flower, RabbitMQ UI, and Mongo Browser |
+| `.\smoke_test.ps1` | Runs a quick end-to-end check for API, RabbitMQ, Celery, and metrics |
+| `.\dev_check.ps1` | Runs `ruff` and `pytest` |
+| `.\down.ps1` | Stops the Docker stack |
 
-Setup:
+## Review scenario
 
-```powershell
-.\setup_local.ps1
-```
+1. Open the `Dashboard` and confirm that it acts as the main browser entry point for the project.
+2. In the `MongoDB Tasks` block, create a task and verify search, filtering, editing, completion, return-to-work, and delete flows.
+3. In the `RabbitMQ Text Task` block, click `Send to RabbitMQ` and confirm that the UI receives a valid broker/consumer response.
+4. In the `Celery Image Processing` block, upload your own image and confirm that it appears in `uploadResult` and becomes active for both queues.
+5. Click `Send small image`, then `Check status`, and confirm the processed preview plus a new entry in image history.
+6. Click `Send large image` and confirm the separate watermark queue plus a new history entry.
+7. Open `Swagger`, `Health`, `Metrics`, `Flower`, `RabbitMQ UI`, and `Mongo Browser` and confirm that the dashboard connects the frontend with the service inspection tools.
 
-Start the full demo:
+## Browser pages
 
-```powershell
-.\start_demo.ps1
-```
+| Page | URL | What to inspect |
+| --- | --- | --- |
+| Dashboard | `http://127.0.0.1:8000/dashboard` | Main review scenario |
+| Root URL | `http://127.0.0.1:8000/` | Redirect to dashboard |
+| Swagger | `http://127.0.0.1:8000/docs` | Manual API verification |
+| Health | `http://127.0.0.1:8000/health` | `mongodb`, `redis`, `rabbitmq` |
+| Metrics | `http://127.0.0.1:8000/metrics` | Prometheus metrics |
+| Flower | `http://127.0.0.1:5555` | Celery tasks and worker |
+| RabbitMQ UI | `http://127.0.0.1:15672` | Queues, broker, `guest / guest` |
+| Mongo Browser | `http://127.0.0.1:8081/db/todo_db/todos` | Stored tasks and image history |
 
-Start the stack without opening the browser:
+## What you can conclude after the review
 
-```powershell
-.\up.ps1
-```
+- The project has a clear dashboard-oriented demo path.
+- `MongoDB`, `Redis`, `RabbitMQ`, and `Celery` participate in the real user flow, not only in configuration.
+- Image processing uses separate queues and returns a visible result in the browser UI.
+- The repository is ready for technical checks through `CI`, `pytest`, `ruff`, and a browser smoke flow.
 
-Open all browser pages:
+## Deploy note
 
-```powershell
-.\open_browser.ps1
-```
-
-Automated check:
-
-```powershell
-.\smoke_test.ps1
-```
-
-Stop everything:
-
-```powershell
-.\down.ps1
-```
-
-### For a developer
-
-Linter and tests:
-
-```powershell
-.\dev_check.ps1
-```
-
-Rebuild `venv` after renaming the project folder:
-
-```powershell
-.\reset_venv.ps1
-```
-
-Run the local API without `uvicorn.exe`:
-
-```powershell
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
-
-## Why there were launch errors
-
-There were two main problems before:
-
-- old hardcoded container names in `docker-compose.yml`;
-- broken `uvicorn.exe` after renaming or moving the project folder.
-
-What has already been fixed in this project:
-
-- `container_name` was removed from `docker-compose.yml`;
-- API launch was switched to `python -m uvicorn`;
-- `reset_venv.ps1` was added;
-- `open_browser.ps1` and `dev_check.ps1` were added;
-- README and command docs were rewritten for real Windows usage.
-
-## If you see errors again
-
-### 1. Docker does not start
-
-Check that:
-
-- `Docker Desktop` is running;
-- ports `8000`, `5555`, `15672`, and `8081` are free;
-- the previous stack was stopped with `.\down.ps1`.
-
-### 2. `uvicorn` does not work after the folder was renamed
-
-Run:
-
-```powershell
-.\reset_venv.ps1
-```
-
-### 3. You just want a quick health check
-
-Run:
-
-```powershell
-.\smoke_test.ps1
-```
+For local review, `.env.example` is enough. On `Render`, the root URL opens the dashboard. If you need persistent image storage after redeploy, configure `OBJECT_STORAGE_MODE=cloudinary`, `CLOUDINARY_URL`, and `CLOUDINARY_FOLDER`.
 
 ## Screenshots
 
-### Dashboard
+<p align="center">
+  <img src="docs/images/dashboard-preview.png" width="32%" alt="Dashboard preview" />
+  <img src="docs/images/review-dashboard-top.png" width="32%" alt="Dashboard top area" />
+  <img src="docs/images/review-task-cards.png" width="32%" alt="Task cards in dashboard" />
+</p>
 
-Local browser dashboard for the project.
+<p align="center">
+  <img src="docs/images/review-image-panel.png" width="32%" alt="Image panel before upload" />
+  <img src="docs/images/review-uploaded-image.png" width="32%" alt="Uploaded image response" />
+  <img src="docs/images/review-image-preview.png" width="32%" alt="Selected image preview" />
+</p>
 
-![Dashboard preview](docs/images/dashboard-preview.png)
+<p align="center">
+  <img src="docs/images/review-image-pending.png" width="32%" alt="Pending image task" />
+  <img src="docs/images/review-image-history.png" width="32%" alt="Image history cards" />
+  <img src="docs/images/review-image-success.png" width="32%" alt="Successful processed image" />
+</p>
 
-### Swagger: root route
+<p align="center">
+  <img src="docs/images/swagger-root.png" width="32%" alt="Swagger root" />
+  <img src="docs/images/swagger-post.png" width="32%" alt="Swagger create task" />
+  <img src="docs/images/swagger-get-all.png" width="32%" alt="Swagger get all tasks" />
+</p>
 
-![Swagger root route](docs/images/swagger-root.png)
-
-### Swagger: create task
-
-![Swagger POST todo](docs/images/swagger-post.png)
-
-### Swagger: task list
-
-![Swagger GET all todos](docs/images/swagger-get-all.png)
-
-### Swagger: delete task
-
-![Swagger DELETE todo](docs/images/swagger-delete.png)
-
-### MongoDB Atlas Data Explorer
-
-![MongoDB Atlas Data Explorer](docs/images/atlas-data-explorer.png)
-
-## Separate command files
-
-- Ukrainian version: [docs/COMMANDS.md](docs/COMMANDS.md)
-- Ukrainian copy: [docs/COMMANDS_UA.md](docs/COMMANDS_UA.md)
-- English version: [docs/COMMANDS_EN.md](docs/COMMANDS_EN.md)
+<p align="center">
+  <img src="docs/images/swagger-delete.png" width="48%" alt="Swagger delete task" />
+  <img src="docs/images/atlas-data-explorer.png" width="48%" alt="MongoDB Atlas Data Explorer" />
+</p>
