@@ -4,6 +4,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+Set-Location $PSScriptRoot
+
 function Wait-ForEndpoint {
     param(
         [string]$Url,

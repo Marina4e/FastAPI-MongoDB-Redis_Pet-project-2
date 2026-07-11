@@ -204,8 +204,14 @@ h3 {
 }
 
 .toolbar {
-  grid-template-columns: 1.4fr 0.8fr auto;
+  grid-template-columns: 1.3fr 0.8fr auto;
   align-items: end;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .form {
@@ -252,6 +258,42 @@ textarea {
   color: #175446;
   padding: 10px 12px;
   font-size: 13px;
+}
+
+.search-status {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 14px;
+  min-height: 34px;
+  border-radius: 999px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.search-status-idle {
+  background: #e7f1ee;
+  color: #245046;
+}
+
+.search-status-loading {
+  background: #eef3ff;
+  color: #284e8a;
+}
+
+.search-status-found {
+  background: #dff3ea;
+  color: #165245;
+}
+
+.search-status-not-found {
+  background: #fff1dd;
+  color: #8d5b13;
+}
+
+.search-status-error {
+  background: #fbe7e4;
+  color: #96372f;
 }
 
 .action-row {

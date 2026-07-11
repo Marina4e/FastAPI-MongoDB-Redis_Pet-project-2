@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.responses import RedirectResponse
 
 from app.cache import ping_redis
 from app.config import get_settings
@@ -54,17 +55,23 @@ def create_app() -> FastAPI:
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     application.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
-    @application.get("/", response_model=RootResponse)
+    @application.get("/", include_in_schema=False)
     async def root():
+        return RedirectResponse("/dashboard", status_code=307)
+
+    @application.get("/api", response_model=RootResponse)
+    async def api_info():
         return RootResponse(
             message="FastAPI portfolio project is running.",
             dashboard="/dashboard",
             docs="/docs",
             health="/health",
             metrics="/metrics",
-            flower="/links/flower",
-            rabbitmq="/links/rabbitmq",
-            database_browser="/links/database",
+            flower="/links/flower" if settings.flow_ui_url.strip() else "",
+            rabbitmq="/links/rabbitmq" if settings.rabbitmq_ui_url.strip() else "",
+            database_browser=(
+                "/links/database" if settings.mongo_express_url.strip() else ""
+            ),
         )
 
     @application.get("/dashboard", include_in_schema=False)

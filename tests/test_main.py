@@ -1,8 +1,15 @@
 from app.rabbitmq_routes import get_rabbitmq_queue_name
 
 
-def test_root_returns_project_links(client):
-    response = client.get("/")
+def test_root_redirects_to_dashboard(client):
+    response = client.get("/", follow_redirects=False)
+
+    assert response.status_code == 307
+    assert response.headers["location"] == "/dashboard"
+
+
+def test_api_returns_project_links(client):
+    response = client.get("/api")
 
     assert response.status_code == 200
     assert response.json() == {
@@ -22,7 +29,8 @@ def test_dashboard_returns_html(client):
 
     assert response.status_code == 200
     assert "Mongo Browser" in response.text
-    assert "Історія обробки зображень" in response.text
+    assert "Search" in response.text
+    assert "Refresh history" in response.text
 
 
 def test_send_task_endpoint(monkeypatch, client):

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: fastapi-portfolio-api
+    name: fastapi-portfolio-dashboard
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .

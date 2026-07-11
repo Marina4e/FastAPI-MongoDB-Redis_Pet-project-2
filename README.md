@@ -1,617 +1,438 @@
-# FastAPI + MongoDB + Redis + RabbitMQ To-Do API
+# FastAPI + MongoDB + Redis + RabbitMQ + Celery Portfolio Project
 
-## Українська версія
+[![CI](https://github.com/Marina4e/fast-api-mongodb-redis_pet-project-2/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Marina4e/fast-api-mongodb-redis_pet-project-2/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?logo=rabbitmq&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-37814A?logo=celery&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=000000)
+![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?logo=cloudinary&logoColor=white)
 
-Навчальний backend-проєкт, у якому реалізовано REST API для списку завдань на `FastAPI`, збереження даних у `MongoDB Atlas`, кешування частих запитів у `Redis` та асинхронну відправку задач через `RabbitMQ`.
+Українська копія: [README_UA.md](README_UA.md)  
+English version: [README_EN.md](README_EN.md)
 
-### Ідея проєкту
+Це навчальний backend-проєкт, у якому зібрано:
 
-У цьому проєкті я послідовно опрацювала кілька ключових інструментів backend-розробки:
+- CRUD API для завдань;
+- кешування через `Redis`;
+- чергу повідомлень `RabbitMQ`;
+- обробку зображень через `Celery`;
+- публічний browser dashboard;
+- Swagger для перевірки API;
+- `Flower`, `RabbitMQ UI` та `Mongo Browser` для візуальної перевірки сервісів.
 
-- `FastAPI` для побудови швидкого та зручного API;
-- `MongoDB Atlas` як хмарну NoSQL базу даних;
-- `Redis` як окремий шар кешування для пришвидшення повторних звернень;
-- `RabbitMQ` як брокер повідомлень для асинхронної обробки задач.
+## Найшвидший запуск для користувача
 
-У результаті було створено API для роботи із завданнями, де:
+Для локального demo не потрібно вручну редагувати `.env`, якщо ти запускаєш повний Docker-стек.
 
-- дані зберігаються в `MongoDB`;
-- повторні запити до одного завдання можуть обслуговуватись через `Redis`;
-- кеш очищується після оновлення або видалення запису;
-- Redis запускається окремо через Docker;
-- задачі можна поставити в чергу через FastAPI, а окремий воркер забирає їх з RabbitMQ та зберігає результат у MongoDB.
+1. Запусти `Docker Desktop`
+2. Виконай:
 
-### Що реалізовано
+```powershell
+.\setup_local.ps1
+.\start_demo.ps1
+```
 
-У проєкті підтримуються такі endpoints:
-
-- `GET /` — кореневий маршрут для перевірки, що API працює;
-- `POST /todos/` — створення нового завдання;
-- `GET /todos/` — отримання списку всіх завдань;
-- `GET /todos/{task_id}` — отримання одного завдання за `id`;
-- `PUT /todos/{task_id}` — оновлення завдання;
-- `DELETE /todos/{task_id}` — видалення завдання;
-- `POST /rabbitmq/send-task/` — відправка текстової задачі в чергу RabbitMQ.
-- `POST /images/process/` — відправка одного зображення в Celery-чергу `small_images` або `large_images`;
-- `POST /images/process/bulk/` — масова публікація задач для демонстрації високого навантаження;
-- `GET /images/tasks/{task_id}` — перевірка стану Celery-задачі.
-
-### Робота з MongoDB
-
-MongoDB Atlas використовується як основне постійне сховище.  
-Кожне завдання містить:
-
-- `title`
-- `description`
-- `is_completed`
-
-Підключення до бази налаштовується через `.env`, а доступ до колекції організовано через `Motor`.
-
-### Робота з Redis
-
-Redis був доданий для вивчення кешування за патерном `cache-aside`.
-
-Логіка така:
-
-1. Перший запит до `GET /todos/{task_id}` перевіряє Redis.
-2. Якщо ключ відсутній, з'являється повідомлення `Кеш відсутній`, і дані читаються з MongoDB.
-3. Після цього завдання записується в Redis на визначений час життя ключа.
-4. Повторний запит до того самого `task_id` дає повідомлення `Кеш знайдено`, і дані повертаються вже з кешу.
-5. Після `PUT` або `DELETE` кеш для конкретного завдання скидається.
-
-Таким чином у проєкті на практиці показано різницю між основним сховищем даних і швидким тимчасовим кешем.
-
-### Робота з RabbitMQ
-
-RabbitMQ у цьому проєкті показує приклад асинхронної взаємодії між продюсером і консьюмером.
-
-Схема роботи така:
-
-1. Клієнт надсилає `POST /rabbitmq/send-task/`.
-2. FastAPI публікує повідомлення в чергу `task_queue`.
-3. `consumer/worker.py` забирає повідомлення з RabbitMQ.
-4. `consumer/processor.py` імітує довгу обробку.
-5. Після обробки результат зберігається в MongoDB у колекцію `task_results`.
-
-Таким чином в одному проєкті можна наочно побачити і CRUD API, і кешування, і брокер повідомлень.
-
-### Основні технології
-
-- Python 3.12.10
-- FastAPI
-- Uvicorn
-- MongoDB Atlas
-- Motor
-- Redis
-- RabbitMQ
-- Pika
-- Celery
-- Pillow
-- Flower
-- Docker Compose
-- Pytest
-
-### Структура проєкту
+Після цього відкриється головне demo-вікно:
 
 ```text
-app/
-  cache.py
-  database.py
-  main.py
-  models.py
-  rabbitmq_routes.py
-  routes.py
-producer/
-  app.py
-  producer.py
-consumer/
-  processor.py
-  worker.py
-parallel_image_processor/
-  celery_app.py
-  settings.py
-  tasks.py
-  utils.py
-tests/
-  test_main.py
-docs/images/
-.env.example
-docker-compose.yml
-requirements.txt
-README.md
+http://127.0.0.1:8000/dashboard
 ```
 
-### Встановлення та запуск
-
-#### 1. Клонування репозиторію
+Щоб відкрити всі основні сторінки в браузері:
 
 ```powershell
-git clone <URL_ВАШОГО_РЕПОЗИТОРІЮ>
-cd FastAPI_Mongo_db_Pet_project_2_26
+.\open_browser.ps1
 ```
 
-#### 2. Створення віртуального середовища
-
-```powershell
-python -m venv venv
-venv\Scripts\activate
-```
-
-#### 3. Встановлення залежностей
-
-```powershell
-pip install -r requirements.txt
-```
-
-#### 4. Налаштування `.env`
-
-Створіть `.env` на основі `.env.example`:
-
-```env
-MONGO_URL=your_mongodb_connection_string
-DATABASE_NAME=todo_db
-REDIS_URL=redis://localhost:6379/0
-CACHE_TTL_SECONDS=600
-RABBITMQ_URL=amqp://guest:guest@localhost:5672/
-RABBITMQ_QUEUE=task_queue
-RABBITMQ_RESULTS_COLLECTION=task_results
-CELERY_BROKER_URL=pyamqp://guest:guest@localhost//
-CELERY_RESULT_BACKEND=rpc://
-SMALL_IMAGE_QUEUE=small_images
-LARGE_IMAGE_QUEUE=large_images
-SMALL_IMAGE_MAX_KB=1024
-IMAGE_PROCESSOR_MEDIA_ROOT=media
-IMAGE_WATERMARK_TEXT=MiBrend 2026
-```
-
-#### 5. Запуск усього проєкту через Docker Compose
-
-Тепер Docker Compose запускає одразу весь робочий набір сервісів:
-
-- `api` — FastAPI на `http://127.0.0.1:8000`;
-- `celery` — Celery-воркер для черг `small_images` і `large_images`;
-- `flower` — моніторинг Celery на `http://127.0.0.1:5555`;
-- `redis` — Redis cache на порту `6379`;
-- `rabbitmq` — RabbitMQ broker і Management UI на `http://127.0.0.1:15672`;
-- `rabbitmq-consumer` — окремий consumer для прикладу з `POST /rabbitmq/send-task/`.
-
-Найкоротший запуск у Windows PowerShell:
-
-```powershell
-.\up.ps1
-```
-
-Те саме напряму через Docker:
-
-```powershell
-docker compose up --build -d
-```
-
-Перевірити, що контейнери запущені:
-
-```powershell
-docker compose ps
-```
-
-Зупинити весь проєкт:
+Щоб зупинити проєкт:
 
 ```powershell
 .\down.ps1
 ```
 
-Або напряму:
+## Як викласти саме dashboard на Render
 
-```powershell
-docker compose down
-```
+Поточний застосунок налаштований так, щоб публічний root URL відкривав саме dashboard.
 
-Основні адреси після запуску:
+Тобто після deploy викладачу можна давати звичайне посилання сервісу Render:
 
 ```text
-FastAPI Swagger: http://127.0.0.1:8000/docs
-Dashboard:       http://127.0.0.1:8000/dashboard
-Flower:          http://127.0.0.1:5555
-RabbitMQ UI:     http://127.0.0.1:15672
-RabbitMQ login:  guest / guest
+https://<your-render-service>.onrender.com/
 ```
 
-Через `Dashboard` можна перевірити основні кнопки без ручного JSON:
-
-- `Створити завдання` створює запис у MongoDB через `POST /todos/`;
-- `Надіслати в RabbitMQ` відправляє текстову задачу через `POST /rabbitmq/send-task/`;
-- `Надіслати мале зображення` відправляє картинку в Celery-чергу `small_images`;
-- `Надіслати велике зображення` відправляє картинку в Celery-чергу `large_images` і додає водяний знак;
-- `Перевірити статус` перевіряє Celery task id і показує результат, якщо задача завершилась.
-
-У блоці `Тестове зображення` можна вибрати файл із `media/samples`, натиснути `Використати для малого` або `Використати для великого`, і dashboard сам підставить шлях до картинки. Для `Великого зображення` можна окремо змінити поле `Текст водяного знака`, наприклад `MiBrend 2026`.
-
-Подивитися логи всіх сервісів:
-
-```powershell
-docker compose logs -f
-```
-
-Логи тільки FastAPI або Celery:
-
-```powershell
-docker compose logs -f api
-docker compose logs -f celery
-```
-
-#### 6. Перевірка Redis і RabbitMQ
-
-```powershell
-docker exec -it redis-cache redis-cli
-```
-
-Перевірка Redis:
+І воно одразу відкриє:
 
 ```text
-PING
+/dashboard
 ```
 
-RabbitMQ Management UI буде доступний за адресою:
+### Порядок deploy
+
+1. Запушити репозиторій на GitHub
+2. Створити в Render новий `Blueprint` або імпортувати репозиторій з `render.yaml`
+   Публічний web service у файлі вже названий `fastapi-portfolio-dashboard`
+3. Заповнити обов'язкові env-змінні:
 
 ```text
-http://localhost:15672
+MONGO_URL
+REDIS_URL
+RABBITMQ_URL
+CELERY_BROKER_URL
+CELERY_RESULT_BACKEND
 ```
 
-Стандартний логін і пароль:
+4. Якщо потрібне зовнішнє збереження фото, додати:
+
+```text
+OBJECT_STORAGE_MODE=cloudinary
+CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+CLOUDINARY_FOLDER=fastapi-portfolio
+```
+
+5. Якщо на публічному Render-сайті потрібен тільки dashboard, а не інфраструктурні кнопки, залишити ці env порожніми:
+
+```text
+RABBITMQ_UI_URL=
+MONGO_EXPRESS_URL=
+```
+
+6. Для `Flower` є два варіанти:
+
+- або підняти окремий публічний сервіс `fastapi-portfolio-flower` і записати його URL у `FLOWER_UI_URL`
+- або теж залишити `FLOWER_UI_URL=` порожнім, якщо хочеш показувати тільки dashboard
+
+7. Після deploy відкрити root URL Render і перевірити dashboard у браузері
+
+Детальна інструкція: [docs/guide/03_render_dashboard.md](docs/guide/03_render_dashboard.md)
+
+## Що саме побачить користувач
+
+### 1. Dashboard
+
+Адреса:
+
+```text
+http://127.0.0.1:8000/
+```
+
+Як відкрити:
+
+- `.\start_demo.ps1`
+- або `.\up.ps1`, а потім вручну відкрити адресу
+
+Що тут можна зробити:
+
+- створити нове завдання;
+- шукати завдання;
+- фільтрувати завдання за статусом;
+- редагувати завдання;
+- позначати завдання виконаним;
+- повертати виконане завдання назад у роботу;
+- видаляти завдання;
+- відправляти текстову задачу в `RabbitMQ`;
+- завантажувати нове зображення;
+- брати demo-зображення з бібліотеки;
+- відправляти small image task;
+- відправляти large image task з водяним знаком;
+- перевіряти статус Celery-задачі;
+- переглядати історію обробки зображень.
+
+Верхні кнопки dashboard відкривають:
+
+- `Swagger`
+- `Health`
+- `Metrics`
+- `Flower`
+- `RabbitMQ UI`
+- `Mongo Browser`
+
+На Render частина цих кнопок може бути автоматично прихована, якщо відповідні URL не задані в env.
+
+### 2. Swagger UI
+
+Адреса:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+Як відкрити:
+
+- `.\open_browser.ps1`
+- або вручну після запуску `.\up.ps1`
+
+Що тут перевіряти найшвидше:
+
+- `GET /api`
+- `POST /todos/`
+- `GET /todos/`
+- `DELETE /todos/{task_id}`
+- `POST /rabbitmq/send-task/`
+- `POST /images/process/`
+
+### 3. Кореневий маршрут
+
+Адреса:
+
+```text
+http://127.0.0.1:8000/
+```
+
+Що тут видно:
+
+- редирект на dashboard
+
+### 4. Службовий JSON-маршрут
+
+Адреса:
+
+```text
+http://127.0.0.1:8000/api
+```
+
+Що тут видно:
+
+- JSON з посиланнями на dashboard, docs, health, metrics, flower, rabbitmq і database browser
+
+### 4. Health
+
+Адреса:
+
+```text
+http://127.0.0.1:8000/health
+```
+
+Що тут видно:
+
+- стан `mongodb`
+- стан `redis`
+- стан `rabbitmq`
+
+### 5. Flower
+
+Адреса:
+
+```text
+http://127.0.0.1:5555
+```
+
+Що тут видно:
+
+- Celery worker
+- активні задачі
+- завершені задачі
+
+### 6. RabbitMQ UI
+
+Адреса:
+
+```text
+http://127.0.0.1:15672
+```
+
+Логін і пароль:
 
 ```text
 guest / guest
 ```
 
-#### 7. Локальний запуск без Docker, якщо потрібен
+Що тут видно:
 
-```powershell
-uvicorn app.main:app --reload
+- черги RabbitMQ
+- стан брокера
+
+### 7. Mongo Browser
+
+Адреса:
+
+```text
+http://127.0.0.1:8081/db/todo_db/todos
 ```
 
-Swagger UI буде доступний за адресою:
+Що тут видно:
+
+- локальну колекцію `todos`
+- документи, створені через dashboard або Swagger
+
+### 8. MongoDB Atlas Data Explorer
+
+Це не локальна сторінка, а хмарна перевірка.
+
+Як дістатися:
+
+1. Увійди в `MongoDB Atlas`
+2. Відкрий кластер
+3. Натисни `Browse Collections`
+4. Відкрий базу `todo_db`
+5. Відкрий колекцію `todos`
+
+Скриншот нижче показує саме цей сценарій.
+
+## Найшвидший сценарій показу викладачу
+
+1. Запусти:
+
+```powershell
+.\setup_local.ps1
+.\start_demo.ps1
+```
+
+2. На dashboard:
+
+- створи нове завдання;
+- натисни `Оновити список`;
+- познач завдання виконаним або видали його;
+- у блоці RabbitMQ натисни `Надіслати в RabbitMQ`;
+- у блоці Celery натисни `У small queue` або `У large queue`;
+- натисни `Перевірити статус`.
+
+3. За потреби відкрий Swagger:
 
 ```text
 http://127.0.0.1:8000/docs
 ```
 
-Для повної відповідності навчальному прикладу можна також запускати API так:
+4. Для автоматичної технічної перевірки виконай:
 
 ```powershell
-uvicorn producer.app:app --reload
+.\smoke_test.ps1
 ```
 
-#### 7. Запуск консьюмера
+## Основні команди
 
-В окремому терміналі:
+### Для користувача
+
+Підготовка:
 
 ```powershell
-python -m consumer.worker
+.\setup_local.ps1
 ```
 
-Або так:
+Запуск повного demo:
 
 ```powershell
-python consumer/worker.py
+.\start_demo.ps1
 ```
 
-### Як перевірити кешування
-
-1. Створити нове завдання через `POST /todos/`.
-2. Викликати `GET /todos/{task_id}` вперше.
-   У терміналі з'явиться `Кеш відсутній`.
-3. Викликати той самий `GET /todos/{task_id}` вдруге.
-   У терміналі з'явиться `Кеш знайдено`.
-4. Перевірити ключ у Redis:
-
-```powershell
-docker exec -it redis-cache redis-cli
-```
-
-```text
-GET todo:<task_id>
-TTL todo:<task_id>
-```
-
-5. Виконати `PUT /todos/{task_id}`.
-6. Повторно викликати `GET /todos/{task_id}` і переконатися, що кеш створився заново.
-
-### Як перевірити RabbitMQ покроково
-
-1. Переконайтеся, що `docker compose up -d` запустив `redis-cache` і `rabbitmq-broker`.
-2. Запустіть FastAPI:
-
-```powershell
-uvicorn app.main:app --reload
-```
-
-3. У другому терміналі запустіть воркер:
-
-```powershell
-python -m consumer.worker
-```
-
-Або:
-
-```powershell
-python consumer/worker.py
-```
-
-4. Відкрийте Swagger:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-5. Викличте `POST /rabbitmq/send-task/` з таким JSON:
-
-```json
-{
-  "task": "Привіт, RabbitMQ!"
-}
-```
-
-6. Перевірте відповідь API. Ви маєте отримати:
-
-```json
-{
-  "status": "Завдання надіслано",
-  "task": "Привіт, RabbitMQ!",
-  "queue": "task_queue"
-}
-```
-
-7. Подивіться на консоль воркера. Там має з'явитися приблизно таке:
-
-```text
-[x] Отримано завдання: Привіт, RabbitMQ!
-[x] Обробка завдання: Привіт, RabbitMQ!
-[x] Завдання завершено та збережено в MongoDB: <id>
-```
-
-8. Для перевірки паралельної обробки відкрийте ще один або два термінали й запустіть ще кілька воркерів:
-
-```powershell
-python consumer/worker.py
-```
-
-9. Надішліть кілька різних задач через Swagger або `curl`:
-
-```powershell
-curl -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Завдання 1\"}"
-```
-10. Переконайтеся, що задачі розподіляються між воркерами.
-
-```powershell
-python consumer/worker.py
-``` -- відкрий декілька однакових терміналів з цим.
-
-Правильні варіанти для Windows PowerShell:
-
-curl.exe -X POST "http://127.0.0.1:8000/rabbitmq/send-task/" -H "Content-Type: application/json" -d "{\"task\":\"Завдання 1\"}"
-
-Або ще краще, по-пауершеллівськи:
-
-Invoke-RestMethod -Method POST `
-  -Uri "http://127.0.0.1:8000/rabbitmq/send-task/" `
-  -ContentType "application/json" `
-  -Body '{"task":"Завдання 1"}'
-
-Найпростіший і найнадійніший для тебе варіант:
-
-irm -Method POST `
-  -Uri "http://127.0.0.1:8000/rabbitmq/send-task/" `
-  -ContentType "application/json" `
-  -Body '{"task":"Завдання 1"}'
-
-Для PowerShell:
-
-1..6 | ForEach-Object {
-  irm -Method POST `
-    -Uri "http://127.0.0.1:8000/rabbitmq/send-task/" `
-    -ContentType "application/json" `
-    -Body "{""task"":""Task $_""}"
-}
-
-11. За бажанням відкрийте RabbitMQ UI на `http://localhost:15672` і перевірте чергу `task_queue`.
-
-12. Для перевірки результатів відкрийте MongoDB Atlas і подивіться колекцію `task_results`.
-
-### Модуль Celery: паралельна обробка зображень
-
-Цей блок дописує навчальний приклад з лекції про паралельну систему з високим навантаженням. Старий приклад з `pika` лишається для базового RabbitMQ, а новий модуль показує саме Celery: задачі, маршрутизацію по чергах, воркери, Flower і API для публікації задач.
-
-Що додано:
-
-- [parallel_image_processor/settings.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/settings.py) — конфігурація RabbitMQ/Celery, назви черг і поріг між малими та великими зображеннями.
-- [parallel_image_processor/celery_app.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/celery_app.py) — створення Celery-додатка та `task_routes`, які відправляють різні задачі у різні черги.
-- [parallel_image_processor/tasks.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/tasks.py) — задачі `process_small_image` і `process_large_image`.
-- [parallel_image_processor/utils.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/parallel_image_processor/utils.py) — реальна обробка зображень через Pillow: зменшення розміру та водяний знак.
-- [app/image_routes.py](D:/VSCode_Python_Projects_26/FastAPI_Mongo_db_Pet_project_2_26/app/image_routes.py) — FastAPI endpoints для публікації одиночних і масових задач.
-
-Логіка розподілу така:
-
-- якщо `image_size_kb <= SMALL_IMAGE_MAX_KB`, задача йде в чергу `small_images`;
-- якщо зображення більше, задача йде в чергу `large_images`;
-- окремі воркери слухають окремі черги, тому великі задачі не блокують маленькі.
-
-Якщо весь проєкт уже запущений через Docker Compose, окремо запускати RabbitMQ, FastAPI, Celery і Flower більше не потрібно:
+Запуск стеку без відкриття браузера:
 
 ```powershell
 .\up.ps1
 ```
 
-Або:
+Відкрити всі сторінки в браузері:
 
 ```powershell
-docker compose up --build -d
+.\open_browser.ps1
 ```
 
-Celery-воркер у Docker слухає одразу дві черги:
-
-```text
-small_images,large_images
-```
-
-Flower буде доступний тут:
-
-```text
-http://localhost:5555
-```
-
-Логи Celery:
+Автоматична перевірка:
 
 ```powershell
-docker compose logs -f celery
+.\smoke_test.ps1
 ```
 
-Текст watermark за замовчуванням налаштовується через змінну:
-
-```text
-IMAGE_WATERMARK_TEXT=MiBrend 2026
-```
-
-Але в dashboard його можна змінити прямо перед запуском великої картинки в полі `Текст водяного знака`. Це значення піде тільки в конкретну Celery-задачу.
-
-Що означає `Large image` у цьому проєкті:
-
-- frontend відправляє `image_path`, `image_size_kb` і, для великої картинки, `watermark_text`;
-- FastAPI дивиться на `image_size_kb`;
-- якщо `image_size_kb <= SMALL_IMAGE_MAX_KB`, задача йде в `small_images`;
-- якщо `image_size_kb > SMALL_IMAGE_MAX_KB`, задача йде в `large_images`;
-- `large_images` запускає `process_large_image`, а там викликається `add_watermark`.
-
-Тобто зараз "велика картинка" визначається числом, яке ти відправляєш у полі `Розмір у КБ`, а не автоматично вимірюється з файлу. Сам водяний знак змінюється або через `.env` (`IMAGE_WATERMARK_TEXT`), або прямо в dashboard у полі `Текст водяного знака`.
-
-Приклад відправки одного зображення:
+Зупинка:
 
 ```powershell
-irm -Method POST `
-  -Uri "http://127.0.0.1:8000/images/process/" `
-  -ContentType "application/json" `
-  -Body '{"image_path":"/app/media/samples/small_landscape.jpg","image_size_kb":512}'
+.\down.ps1
 ```
 
-Приклад перевірки великого зображення з watermark `MiBrend 2026`:
+### Для розробника
+
+Лінтер і тести:
 
 ```powershell
-irm -Method POST `
-  -Uri "http://127.0.0.1:8000/images/process/" `
-  -ContentType "application/json" `
-  -Body '{"image_path":"/app/media/samples/large_banner.jpg","image_size_kb":2048}'
+.\dev_check.ps1
 ```
 
-Приклад високого навантаження через API:
+Відновити `venv` після перейменування папки:
 
 ```powershell
-irm -Method POST `
-  -Uri "http://127.0.0.1:8000/images/process/bulk/" `
-  -ContentType "application/json" `
-  -Body '{"small_count":100,"large_count":100}'
+.\reset_venv.ps1
 ```
 
-Перевірка стану задачі:
+Локальний API без `uvicorn.exe`:
 
 ```powershell
-irm "http://127.0.0.1:8000/images/tasks/<task_id>"
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-Після завершення великої задачі результат з'явиться у локальній папці:
+## Чому були помилки запуску
 
-```text
-media/processed/large_banner_watermarked.jpg
+У попередньому запуску були дві головні проблеми:
+
+- старі жорсткі імена контейнерів у `docker-compose.yml`;
+- зламаний `uvicorn.exe` після перейменування або переносу папки проєкту.
+
+Що вже виправлено в цьому проєкті:
+
+- прибрано `container_name` з `docker-compose.yml`;
+- запуск API переведено на `python -m uvicorn`;
+- додано `reset_venv.ps1`;
+- додано `open_browser.ps1` і `dev_check.ps1`;
+- переписано README і команди під реальні Windows-сценарії.
+
+## Якщо знову бачиш помилки
+
+### 1. Docker не стартує
+
+Перевір:
+
+- що відкритий `Docker Desktop`;
+- що вільні порти `8000`, `5555`, `15672`, `8081`;
+- що попередній стек зупинено командою `.\down.ps1`.
+
+### 2. Після перейменування папки не працює `uvicorn`
+
+Запусти:
+
+```powershell
+.\reset_venv.ps1
 ```
 
-Навіщо це потрібно:
+### 3. Потрібно просто швидко перевірити, що все живе
 
-- асинхронність: FastAPI швидко приймає запит і не чекає завершення обробки зображення;
-- кілька черг: малі та великі зображення не заважають одне одному;
-- масштабування: можна запустити більше воркерів для тієї черги, яка перевантажена;
-- моніторинг: Flower показує активні задачі, стани, час виконання і воркерів;
-- керованість: `worker_prefetch_multiplier=1` допомагає рівномірніше розподіляти довгі задачі між воркерами.
+Запусти:
 
-### Що було зроблено в межах навчання
+```powershell
+.\smoke_test.ps1
+```
 
-У межах цього проєкту я:
+## Скриншоти
 
-- створила REST API на `FastAPI`;
-- підключила `MongoDB Atlas` як основну базу даних;
-- налаштувала `.env` для конфігурації підключень;
-- інтегрувала `Redis` для кешування одного завдання за `id`;
-- інтегрувала `RabbitMQ` для асинхронної відправки задач;
-- додала `Celery` поверх RabbitMQ для паралельної обробки зображень у кількох чергах;
-- додала `Pillow` для реального resize/watermark прикладу;
-- додала `Flower` для моніторингу Celery-воркерів;
-- додала окремого консьюмера, який обробляє повідомлення та записує результат у MongoDB;
-- реалізувала інвалідацію кешу після зміни даних;
-- навчилася запускати Redis і RabbitMQ через Docker;
-- перевірила повний цикл CRUD-операцій через Swagger та MongoDB Atlas.
+### Dashboard
 
-### Ілюстрації роботи проєкту
+Локальна браузерна панель керування проєктом.
 
-#### MongoDB Atlas: збережені документи в колекції `todos`
+![Dashboard preview](docs/images/dashboard-preview.png)
 
-На цьому скриншоті видно, що завдання успішно зберігаються в хмарній базі даних `MongoDB Atlas`.
-
-![MongoDB Atlas Data Explorer](docs/images/atlas-data-explorer.png)
-
-#### Swagger: отримання списку всіх завдань
-
-Скриншот демонструє успішний `GET /todos/` і повернення списку записів у форматі JSON.
-
-![Swagger GET all todos](docs/images/swagger-get-all.png)
-
-#### Swagger: створення нового завдання
-
-Тут показано роботу `POST /todos/`, де нове завдання надсилається в API та зберігається в базі.
-
-![Swagger POST todo](docs/images/swagger-post.png)
-
-#### Swagger: видалення завдання
-
-Скриншот показує успішну відповідь після `DELETE /todos/{task_id}`.
-
-![Swagger DELETE todo](docs/images/swagger-delete.png)
-
-#### Swagger: перевірка кореневого маршруту
-
-Це базова перевірка, що API запущене й доступне.
+### Swagger: кореневий маршрут
 
 ![Swagger root route](docs/images/swagger-root.png)
 
-### Короткий текст для навчальної здачі
+### Swagger: створення завдання
 
-> У цьому проєкті я реалізувала To-Do API на FastAPI.  
-> Для збереження даних була підключена MongoDB Atlas, а для кешування повторних запитів — Redis.  
-> Також я додала RabbitMQ для асинхронної постановки задач у чергу та окремого воркера для їх обробки.  
-> Я реалізувала CRUD-операції, роботу з моделями, підключення через змінні середовища, кешування одного завдання за `id`, очищення кешу після оновлення або видалення запису та збереження результатів асинхронної обробки в MongoDB.  
-> Redis і RabbitMQ було винесено в окремі Docker-сервіси, що зробило локальний запуск зручним і відтворюваним.
+![Swagger POST todo](docs/images/swagger-post.png)
 
-### Команди для публікації на GitHub
+### Swagger: список завдань
 
-Якщо репозиторій ще не ініціалізовано:
+![Swagger GET all todos](docs/images/swagger-get-all.png)
 
-```powershell
-git init
-git add .
-git commit -m "Initial FastAPI MongoDB Redis project"
-git branch -M main
-git remote add origin <URL_ВАШОГО_GITHUB_РЕПОЗИТОРІЮ>
-git push -u origin main
-```
+### Swagger: видалення завдання
 
-Якщо репозиторій уже існує:
+![Swagger DELETE todo](docs/images/swagger-delete.png)
 
-```powershell
-git add .
-git commit -m "Update README with Ukrainian docs and screenshots"
-git push
-```
+### MongoDB Atlas Data Explorer
 
-### Корисні примітки
+![MongoDB Atlas Data Explorer](docs/images/atlas-data-explorer.png)
 
-- `.env` не потрібно додавати в GitHub;
-- `MongoDB Atlas` використовується як віддалена база даних;
-- `Redis` запускається локально через Docker Compose;
-- час життя кешу налаштовується через `CACHE_TTL_SECONDS`.
+## Окремі файли з командами
 
----
+- українська версія: [docs/COMMANDS.md](docs/COMMANDS.md)
+- українська копія: [docs/COMMANDS_UA.md](docs/COMMANDS_UA.md)
+- english version: [docs/COMMANDS_EN.md](docs/COMMANDS_EN.md)

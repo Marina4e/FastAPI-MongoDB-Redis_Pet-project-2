@@ -1,6 +1,5 @@
 const jsonHeaders = { "Content-Type": "application/json" };
 let galleryImages = [];
-let todoSearchTimeout = null;
 
 function showJson(elementId, value) {
   document.getElementById(elementId).textContent = JSON.stringify(value, null, 2);
@@ -47,6 +46,12 @@ function setImagePreview(imageId, url, cacheBust = true) {
   image.src = cacheBust && !isBlobUrl ? `${url}?t=${Date.now()}` : url;
 }
 
+function setTodoSearchStatus(kind, text) {
+  const element = document.getElementById("todoSearchStatus");
+  element.className = `search-status search-status-${kind}`;
+  element.textContent = text;
+}
+
 function currentTodoFilters() {
   const params = new URLSearchParams();
   const search = document.getElementById("todoSearch").value.trim();
@@ -55,11 +60,19 @@ function currentTodoFilters() {
   if (search) {
     params.set("search", search);
   }
+
   if (status && status !== "all") {
     params.set("status", status);
   }
+
   params.set("limit", "100");
   return params;
+}
+
+function hasActiveTodoFilters() {
+  const search = document.getElementById("todoSearch").value.trim();
+  const status = document.getElementById("todoStatusFilter").value;
+  return Boolean(search) || status !== "all";
 }
 
 function setTodoFormMode({ mode, todo = null }) {
@@ -72,8 +85,8 @@ function setTodoFormMode({ mode, todo = null }) {
     document.getElementById("todoTitle").value = todo.title;
     document.getElementById("todoDescription").value = todo.description || "";
     document.getElementById("todoCompleted").checked = Boolean(todo.is_completed);
-    state.textContent = `Редагування задачі: ${todo.title}`;
-    submitButton.textContent = "Оновити завдання";
+    state.textContent = `Editing task: ${todo.title}`;
+    submitButton.textContent = "Update task";
     cancelButton.classList.remove("hidden");
     document.getElementById("todoTitle").focus();
     document.getElementById("todoForm").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -82,8 +95,8 @@ function setTodoFormMode({ mode, todo = null }) {
 
   document.getElementById("todoEditingId").value = "";
   document.getElementById("todoForm").reset();
-  state.textContent = "Створення нового завдання.";
-  submitButton.textContent = "Створити завдання";
+  state.textContent = "Ready to create a new task.";
+  submitButton.textContent = "Create task";
   cancelButton.classList.add("hidden");
 }
 
@@ -95,7 +108,37 @@ function prepareTodoForReturn(todo) {
       is_completed: false,
     },
   });
-  showToast("Завдання повернуто у форму для редагування.");
+  showToast("Task is back in the form.");
+}
+
+function applyConditionalLink(elementId, href) {
+  const element = document.getElementById(elementId);
+  if (!element) {
+    return;
+  }
+
+  if (!href) {
+    element.classList.add("hidden");
+    return;
+  }
+
+  element.href = href;
+  element.classList.remove("hidden");
+}
+
+async function loadDashboardConfig() {
+  try {
+    const config = await requestJson("/api");
+    applyConditionalLink("heroDocsLink", config.docs);
+    applyConditionalLink("heroHealthLink", config.health);
+    applyConditionalLink("heroMetricsLink", config.metrics);
+    applyConditionalLink("heroFlowerLink", config.flower);
+    applyConditionalLink("heroRabbitLink", config.rabbitmq);
+    applyConditionalLink("heroDatabaseLink", config.database_browser);
+  } catch (error) {
+    console.error("Dashboard config failed", error);
+    showToast("Dashboard links could not be loaded.", "error");
+  }
 }
 
 function renderTodoItem(todo) {
@@ -111,11 +154,11 @@ function renderTodoItem(todo) {
 
   const status = document.createElement("span");
   status.className = "todo-meta";
-  status.textContent = `${todo.is_completed ? "Виконано" : "В роботі"} | ${todo.id}`;
+  status.textContent = `${todo.is_completed ? "Done" : "In progress"} | ${todo.id}`;
 
   const dates = document.createElement("span");
   dates.className = "todo-meta";
-  dates.textContent = `Оновлено: ${todo.updated_at ? new Date(todo.updated_at).toLocaleString("uk-UA") : "невідомо"}`;
+  dates.textContent = `Updated: ${todo.updated_at ? new Date(todo.updated_at).toLocaleString("uk-UA") : "unknown"}`;
 
   const actions = document.createElement("div");
   actions.className = "todo-actions";
@@ -124,14 +167,14 @@ function renderTodoItem(todo) {
     const returnButton = document.createElement("button");
     returnButton.type = "button";
     returnButton.className = "secondary";
-    returnButton.textContent = "Повернути в роботу";
+    returnButton.textContent = "Return to work";
     returnButton.addEventListener("click", () => prepareTodoForReturn(todo));
     actions.appendChild(returnButton);
   } else {
     const completeButton = document.createElement("button");
     completeButton.type = "button";
     completeButton.className = "secondary";
-    completeButton.textContent = "Позначити виконаним";
+    completeButton.textContent = "Mark done";
     completeButton.addEventListener("click", async () => {
       try {
         await requestJson(`/todos/${todo.id}`, {
@@ -143,20 +186,20 @@ function renderTodoItem(todo) {
             is_completed: true,
           }),
         });
-        showToast("Завдання позначено виконаним.");
+        showToast("Task marked as done.");
         await loadTodos();
       } catch (error) {
-        showToast(error.detail || "Не вдалося оновити завдання.", "error");
+        showToast(error.detail || "Task update failed.", "error");
       }
     });
 
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "secondary";
-    editButton.textContent = "Редагувати";
+    editButton.textContent = "Edit";
     editButton.addEventListener("click", () => {
       setTodoFormMode({ mode: "edit", todo });
-      showToast("Завдання підставлено у форму.");
+      showToast("Task loaded into the form.");
     });
 
     actions.appendChild(completeButton);
@@ -166,18 +209,18 @@ function renderTodoItem(todo) {
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
   deleteButton.className = "danger";
-  deleteButton.textContent = "Видалити";
+  deleteButton.textContent = "Delete";
   deleteButton.addEventListener("click", async () => {
-    if (!window.confirm(`Видалити завдання "${todo.title}"?`)) {
+    if (!window.confirm(`Delete task "${todo.title}"?`)) {
       return;
     }
 
     try {
       await requestJson(`/todos/${todo.id}`, { method: "DELETE" });
-      showToast("Завдання видалено.");
+      showToast("Task deleted.");
       await loadTodos();
     } catch (error) {
-      showToast(error.detail || "Не вдалося видалити завдання.", "error");
+      showToast(error.detail || "Task deletion failed.", "error");
     }
   });
 
@@ -191,24 +234,42 @@ function renderTodoItem(todo) {
   return item;
 }
 
-async function loadTodos() {
+async function loadTodos(options = {}) {
+  const { feedback = false } = options;
   const list = document.getElementById("todoList");
-  list.textContent = "Завантаження...";
+  list.textContent = "Loading...";
+
+  if (feedback || hasActiveTodoFilters()) {
+    setTodoSearchStatus("loading", "Searching...");
+  } else {
+    setTodoSearchStatus("idle", "Loading tasks...");
+  }
 
   try {
     const todos = await requestJson(`/todos/?${currentTodoFilters().toString()}`);
     list.innerHTML = "";
 
     if (todos.length === 0) {
-      list.textContent = "За вибраним фільтром задач не знайдено.";
+      list.textContent = "No tasks match the current filter.";
+      setTodoSearchStatus(
+        hasActiveTodoFilters() || feedback ? "not-found" : "idle",
+        hasActiveTodoFilters() || feedback ? "Not found" : "No tasks yet",
+      );
       return;
     }
 
     for (const todo of todos) {
       list.appendChild(renderTodoItem(todo));
     }
+
+    if (hasActiveTodoFilters() || feedback) {
+      setTodoSearchStatus("found", `Found: ${todos.length}`);
+    } else {
+      setTodoSearchStatus("idle", `All tasks: ${todos.length}`);
+    }
   } catch (error) {
     list.textContent = JSON.stringify(error, null, 2);
+    setTodoSearchStatus("error", "Search failed");
   }
 }
 
@@ -282,16 +343,16 @@ function renderHistoryEntry(entry) {
   const body = document.createElement("div");
   body.className = "history-body";
   [
-    ["Джерело", entry.source_path],
+    ["Source", entry.source_path],
     ["Task ID", entry.task_id],
-    ["Сховище", entry.storage_provider],
-    ["Повідомлення", entry.status_message || "—"],
+    ["Storage", entry.storage_provider],
+    ["Message", entry.status_message || "—"],
   ].forEach(([label, value]) => {
     const row = document.createElement("span");
     const strong = document.createElement("strong");
     strong.textContent = `${label}: `;
     row.appendChild(strong);
-    row.appendChild(document.createTextNode(value));
+    row.appendChild(document.createTextNode(value ?? "—"));
     body.appendChild(row);
   });
 
@@ -303,7 +364,7 @@ function renderHistoryEntry(entry) {
     storageLink.href = entry.storage_url;
     storageLink.target = "_blank";
     storageLink.rel = "noreferrer";
-    storageLink.textContent = "Відкрити копію в сховищі";
+    storageLink.textContent = "Open storage copy";
     footer.appendChild(storageLink);
   }
 
@@ -312,7 +373,7 @@ function renderHistoryEntry(entry) {
     outputLink.href = entry.result.output_url;
     outputLink.target = "_blank";
     outputLink.rel = "noreferrer";
-    outputLink.textContent = "Відкрити результат";
+    outputLink.textContent = "Open result";
     footer.appendChild(outputLink);
   }
 
@@ -320,7 +381,7 @@ function renderHistoryEntry(entry) {
   date.className = "history-date";
   date.textContent = entry.created_at
     ? new Date(entry.created_at).toLocaleString("uk-UA")
-    : "Час невідомий";
+    : "Time unknown";
   footer.appendChild(date);
 
   item.appendChild(top);
@@ -331,14 +392,14 @@ function renderHistoryEntry(entry) {
 
 async function loadImageHistory() {
   const container = document.getElementById("imageHistoryList");
-  container.textContent = "Завантаження історії...";
+  container.textContent = "Loading history...";
 
   try {
     const history = await requestJson("/images/history/?limit=10");
     container.innerHTML = "";
 
     if (history.length === 0) {
-      container.textContent = "Історія обробки поки порожня.";
+      container.textContent = "Image history is empty.";
       return;
     }
 
@@ -375,7 +436,7 @@ async function uploadImage() {
   showJson("uploadResult", data);
   await loadGalleryImages(data.image_path);
   setImagePreview("selectedImagePreview", data.preview_url);
-  showToast("Фото завантажено та збережено.");
+  showToast("Photo uploaded.");
 }
 
 async function sendImageTask(pathId, processingMode) {
@@ -397,7 +458,7 @@ async function sendImageTask(pathId, processingMode) {
   document.getElementById("imageTaskId").value = data.task_id;
   setImagePreview("processedImagePreview", null);
   showJson("imageResult", data);
-  showToast(data.status_message || "Завдання поставлено в чергу Celery.");
+  showToast(data.status_message || "Task queued in Celery.");
   await loadImageHistory();
 }
 
@@ -418,41 +479,46 @@ document.getElementById("todoForm").addEventListener("submit", async (event) => 
         headers: jsonHeaders,
         body: JSON.stringify(payload),
       });
-      showToast("Завдання оновлено та збережено в MongoDB.");
+      showToast("Task updated and saved to MongoDB.");
     } else {
       await requestJson("/todos/", {
         method: "POST",
         headers: jsonHeaders,
         body: JSON.stringify(payload),
       });
-      showToast("Завдання створено та збережено в MongoDB.");
+      showToast("Task created and saved to MongoDB.");
     }
 
     setTodoFormMode({ mode: "create" });
     await loadTodos();
   } catch (error) {
-    showToast(error.detail || "Не вдалося зберегти завдання.", "error");
+    showToast(error.detail || "Task save failed.", "error");
   }
 });
 
 document.getElementById("cancelTodoEdit").addEventListener("click", () => {
   setTodoFormMode({ mode: "create" });
-  showToast("Редагування скасовано.");
+  showToast("Edit cancelled.");
 });
 
-document.getElementById("refreshTodos").addEventListener("click", loadTodos);
+document.getElementById("refreshTodos").addEventListener("click", () => loadTodos());
+document.getElementById("runTodoSearch").addEventListener("click", () => loadTodos({ feedback: true }));
 document.getElementById("clearTodoFilters").addEventListener("click", async () => {
   document.getElementById("todoSearch").value = "";
   document.getElementById("todoStatusFilter").value = "all";
   await loadTodos();
 });
 
-document.getElementById("todoSearch").addEventListener("input", () => {
-  window.clearTimeout(todoSearchTimeout);
-  todoSearchTimeout = window.setTimeout(loadTodos, 250);
+document.getElementById("todoSearch").addEventListener("keydown", async (event) => {
+  if (event.key !== "Enter") {
+    return;
+  }
+
+  event.preventDefault();
+  await loadTodos({ feedback: true });
 });
 
-document.getElementById("todoStatusFilter").addEventListener("change", loadTodos);
+document.getElementById("todoStatusFilter").addEventListener("change", () => loadTodos({ feedback: true }));
 
 document.getElementById("rabbitForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -464,10 +530,10 @@ document.getElementById("rabbitForm").addEventListener("submit", async (event) =
       body: JSON.stringify({ task: document.getElementById("rabbitTask").value }),
     });
     showJson("rabbitResult", data);
-    showToast("Завдання відправлено в RabbitMQ.");
+    showToast("Task sent to RabbitMQ.");
   } catch (error) {
     showJson("rabbitResult", error);
-    showToast(error.detail || "RabbitMQ недоступний.", "error");
+    showToast(error.detail || "RabbitMQ is unavailable.", "error");
   }
 });
 
@@ -496,7 +562,7 @@ document.getElementById("uploadImageButton").addEventListener("click", async () 
     await uploadImage();
   } catch (error) {
     showJson("uploadResult", error);
-    showToast(error.detail || "Не вдалося завантажити фото.", "error");
+    showToast(error.detail || "Image upload failed.", "error");
   }
 });
 
@@ -506,7 +572,7 @@ document.getElementById("smallImageForm").addEventListener("submit", async (even
     await sendImageTask("smallImagePath", "small");
   } catch (error) {
     showJson("imageResult", error);
-    showToast(error.detail || "Не вдалося відправити small image task.", "error");
+    showToast(error.detail || "Small image task failed.", "error");
   }
 });
 
@@ -516,7 +582,7 @@ document.getElementById("largeImageForm").addEventListener("submit", async (even
     await sendImageTask("largeImagePath", "large");
   } catch (error) {
     showJson("imageResult", error);
-    showToast(error.detail || "Не вдалося відправити large image task.", "error");
+    showToast(error.detail || "Large image task failed.", "error");
   }
 });
 
@@ -533,16 +599,17 @@ document.getElementById("checkImageTask").addEventListener("click", async () => 
     setImagePreview("processedImagePreview", data.result?.output_url);
     showJson("imageResult", data);
     await loadImageHistory();
-    showToast(`Статус задачі: ${data.state}`);
+    showToast(`Task state: ${data.state}`);
   } catch (error) {
     showJson("imageResult", error);
-    showToast(error.detail || "Не вдалося отримати статус задачі.", "error");
+    showToast(error.detail || "Task status request failed.", "error");
   }
 });
 
 document.getElementById("refreshImageHistory").addEventListener("click", loadImageHistory);
 
 setTodoFormMode({ mode: "create" });
+loadDashboardConfig();
 loadTodos();
 loadGalleryImages();
 loadImageHistory();

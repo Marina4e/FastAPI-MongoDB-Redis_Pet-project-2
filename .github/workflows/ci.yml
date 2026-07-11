@@ -1,16 +1,21 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
-      - develop
   pull_request:
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      MONGO_URL: mongodb://localhost:27017/todo_db
+      DATABASE_NAME: todo_db
+      REDIS_URL: redis://localhost:6379/0
+      RABBITMQ_URL: amqp://guest:guest@localhost:5672/
+      CELERY_BROKER_URL: pyamqp://guest:guest@localhost//
+      CELERY_RESULT_BACKEND: rpc://
+      OBJECT_STORAGE_MODE: local
 
     steps:
       - name: Checkout repository

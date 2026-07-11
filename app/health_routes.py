@@ -1,6 +1,6 @@
 import asyncio
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from starlette.responses import RedirectResponse
@@ -13,6 +13,15 @@ from producer.producer import check_rabbitmq_connection
 
 router = APIRouter()
 settings = get_settings()
+
+
+def _configured_redirect_url(url: str, service_name: str) -> str:
+    if url and url.strip():
+        return url
+    raise HTTPException(
+        status_code=404,
+        detail=f"{service_name} link is not configured for this environment.",
+    )
 
 
 @router.get("/health", include_in_schema=False)
@@ -46,14 +55,18 @@ async def metrics():
 
 @router.get("/links/flower", include_in_schema=False)
 async def open_flower():
-    return RedirectResponse(settings.flow_ui_url)
+    return RedirectResponse(_configured_redirect_url(settings.flow_ui_url, "Flower"))
 
 
 @router.get("/links/rabbitmq", include_in_schema=False)
 async def open_rabbitmq():
-    return RedirectResponse(settings.rabbitmq_ui_url)
+    return RedirectResponse(
+        _configured_redirect_url(settings.rabbitmq_ui_url, "RabbitMQ UI")
+    )
 
 
 @router.get("/links/database", include_in_schema=False)
 async def open_database_browser():
-    return RedirectResponse(settings.mongo_express_url)
+    return RedirectResponse(
+        _configured_redirect_url(settings.mongo_express_url, "Mongo Browser")
+    )
